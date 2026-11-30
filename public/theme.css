@@ -1,0 +1,475 @@
+/* Shared type, colour, spacing and control tokens. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Latin-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-Latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-Latin-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Latin-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/Manrope-Extended.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/Manrope-Latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --paper: #efede5;
+  --ink: #1a1a18;
+  --ink-soft: #4e4d47;
+  --muted: #5c5a53;
+  --screen: #d8d8d2;
+  --accent: #1a1a18;
+  --accent-edge: #111210;
+  --surface: #f7f5ee;
+  --inset: #e9e6dc;
+  --line: #d3cfc4;
+  --control-line: #7a766c;
+  --field: #fffdf7;
+  --night: #151514;
+  --night-line: #2a2a27;
+  --clay: #d4694a;
+  --clay-hover: #df7759;
+  --clay-press: #c25a3d;
+  --clay-edge: #b9502f;
+  --action-on-clay: #1a1a18;
+  --action-radius: 0.5rem;
+  --action-font: 600 0.875rem/1.2 var(--ui);
+  --quiet-fill: #fffdf7;
+  --quiet-edge: #c9c4b6;
+  --quiet-edge-strong: #7a766c;
+  --quiet-ink: var(--ink);
+  --quiet-hover: #ffffff;
+  --quiet-press: #ece8dd;
+  --ghost-ink: var(--ink);
+  --ghost-ink-strong: var(--ink);
+  --ghost-hover: #ece8dd;
+  --ghost-press: #dcd8cc;
+  --danger-ink: #8f331d;
+  --danger-tint: #f4e2da;
+  --focus: var(--accent);
+  --link-line: var(--control-line);
+  --link-offset: 0.22em;
+  --dialog-shadow: 0 12px 30px -8px rgb(0 0 0 / 24%);
+  --danger: #8f331d;
+  --success: #242521;
+  --warn-bg: #dcd8cc;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --editorial: 'IBM Plex Serif', Georgia, serif;
+  --reading: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --target: 44px;
+  --page-width: 65rem;
+  --page-inset: clamp(0.625rem, 2.5vw, 1.75rem);
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --radius-chip: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.5rem;
+  --radius-pill: 999px;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--reading);
+  font-synthesis: none;
+}
+
+/* One action family. Primary (the single clay action in a view), secondary (outlined) and
+   ghost (text) are the same control at three weights: they share type, height, radius, focus
+   ring and a one-pixel press. Only fill and edge differ. Dark surfaces restate the --quiet-*
+   and --ghost-* tokens and nothing else. */
+/* The lockup: the boat and lowercase palim, the same everywhere. The boat is one and a half
+   ems wide and lifted so its keel rests on the word's baseline. */
+.wordmark,
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42em;
+  min-height: var(--target);
+  color: inherit;
+  font: 600 1.3rem/1 var(--editorial);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+:is(.wordmark, .brand) img {
+  width: 1.5em;
+  height: auto;
+  image-rendering: pixelated;
+  translate: 0 -0.15em;
+}
+
+/* Small typographic defaults shared by every surface: headings break evenly, sentences avoid
+   a stranded last word, and anything that counts or dates keeps its digits in fixed columns. */
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+:where(p, li, dd, figcaption, .field-help) {
+  text-wrap: pretty;
+}
+:where(time, .artifact-status, .file-tag, .file-facts, .token-badge, #resend-login) {
+  font-variant-numeric: tabular-nums;
+}
+:where(input, textarea) {
+  caret-color: var(--clay-press);
+}
+::selection {
+  background: color-mix(in srgb, var(--clay) 32%, transparent);
+  color: inherit;
+}
+
+/* One focus ring everywhere: two pixels of the surface's ink, two pixels out, following the
+   control's own corners. It is separate from hover, selection and the current-tab bar. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+a.button,
+.cta-primary,
+.cta-secondary,
+.plain-button,
+a.icon-action,
+.connect__guide,
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0.625rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: var(--action-radius);
+  font: var(--action-font);
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+:where(button, a.button, .cta-primary, .cta-secondary):not(:disabled):active {
+  translate: 0 1px;
+}
+
+/* Primary */
+button,
+a.button,
+.cta-primary {
+  border-color: var(--clay-edge);
+  background: var(--clay)
+    linear-gradient(180deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 0%) 55%, rgb(0 0 0 / 6%));
+  color: var(--action-on-clay);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 1px 0 rgb(0 0 0 / 14%),
+    0 3px 6px -2px rgb(80 30 15 / 30%);
+}
+:where(button, a.button, .cta-primary):not(:disabled):hover {
+  background-color: var(--clay-hover);
+  color: var(--action-on-clay);
+}
+:where(button, a.button, .cta-primary):not(:disabled):active {
+  background-color: var(--clay-press);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%);
+}
+
+/* Secondary */
+button.secondary,
+a.button.secondary,
+.line__copy,
+.cta-secondary {
+  border-color: var(--quiet-edge);
+  background: var(--quiet-fill);
+  color: var(--quiet-ink);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 5%),
+    0 1px 2px rgb(0 0 0 / 6%);
+}
+:where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):hover {
+  border-color: var(--quiet-edge-strong);
+  background: var(--quiet-hover);
+  color: var(--quiet-ink);
+}
+:where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):active {
+  background: var(--quiet-press);
+  box-shadow: none;
+}
+
+/* Ghost */
+.plain-button,
+a.icon-action,
+.connect__guide,
+.footer-links a {
+  padding: 0.5rem 0.625rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ghost-ink);
+  box-shadow: none;
+  font-weight: 500;
+}
+:where(.plain-button, a.icon-action, .connect__guide, .footer-links a):not(:disabled):hover {
+  border-color: transparent;
+  background: var(--ghost-hover);
+  color: var(--ghost-ink-strong);
+}
+:where(.plain-button, a.icon-action, .connect__guide, .footer-links a):not(:disabled):active {
+  background: var(--ghost-press);
+  box-shadow: none;
+  translate: none;
+}
+.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):hover {
+  background: var(--danger-tint);
+  color: var(--danger-ink);
+}
+.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):active {
+  background: var(--danger-tint);
+  color: var(--danger-ink);
+}
+/* Icon actions: a ghost drawn as a glyph. The words stay as its accessible name and tooltip.
+   Used where the glyph is conventional (close, delete, download, details) and space is tight. */
+:is(a, button).icon-action.icon-action {
+  width: var(--target);
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+.icon-action::before,
+.opens-new::after {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+[data-icon='x'] {
+  --icon: url('/icons/ui-x.svg');
+}
+[data-icon='trash'] {
+  --icon: url('/icons/ui-trash.svg');
+}
+[data-icon='download'] {
+  --icon: url('/icons/ui-download.svg');
+}
+[data-icon='info'] {
+  --icon: url('/icons/ui-info.svg');
+}
+/* A link that opens another tab says so with a small arrow after its label. */
+.opens-new::after {
+  --icon: url('/icons/ui-arrow.svg');
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-start: 0.25rem;
+  opacity: 0.65;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a.button,
+  .cta-primary,
+  .cta-secondary,
+  .plain-button {
+    transition: none;
+  }
+}
+button[data-result='copied'],
+button[data-result='copied']:hover {
+  border-color: var(--accent-edge);
+  background: var(--accent);
+  color: var(--field);
+  text-decoration: none;
+}
+button[data-result='selected'],
+button[data-result='selected']:hover {
+  border-color: var(--ink);
+  background: var(--inset);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  text-decoration: none;
+}
+button[aria-busy='true'] {
+  cursor: wait;
+}
+/* In this product a disabled control is always a waiting one: it sits flat and dimmed. */
+button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+  box-shadow: none;
+}
+/* The control that started the work shows it. A worded button changes its label; an icon turns
+   into a small ring that spins, or holds still when motion is reduced. */
+.icon-action[data-busy]::before {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes busy-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  .icon-action[data-busy]::before {
+    animation: busy-turn 0.8s linear infinite;
+  }
+}
+
+/* One disclosure. Every section that opens (book details, Amazon steps, token, limits, agent
+   setup) is the same row: a label, an optional quiet value, and a plus that becomes a minus. */
+:where(.book-metadata, .amazon-setup, .token-disclosure, .limits, .connect) > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  border-radius: 0.25rem;
+  color: var(--ghost-ink-strong);
+  font: 600 0.875rem/1.3 var(--ui);
+  list-style: none;
+  cursor: pointer;
+}
+:where(.book-metadata, .amazon-setup, .token-disclosure, .limits, .connect)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+:where(.book-metadata, .amazon-setup, .token-disclosure, .limits, .connect) > summary::after {
+  content: '+' / '';
+  flex: none;
+  width: 1.25rem;
+  margin-inline-start: auto;
+  color: var(--ghost-ink);
+  font: 400 1.125rem/1 var(--mono);
+  text-align: center;
+}
+:where(.book-metadata, .amazon-setup, .token-disclosure, .limits, .connect)[open] > summary::after {
+  content: '−' / '';
+}
+
+/* Shared inline text-link treatment across prose, help text, and utility lists. */
+:where(p, li, dd, .field-help, .prose, .consent, .connect__links, .settings-links)
+  a:not(.button, .wordmark) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--link-offset);
+}
+:where(p, li, dd, .field-help, .prose, .consent, .connect__links, .settings-links)
+  a:not(.button, .wordmark):is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 1.5px;
+}
+
+/* Shared grayscale tag, status, and machine-chip system. */
+:where(.artifact-status, .token-badge, .default-address, .file-tag) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.125rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font: 500 0.75rem/1.35 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+:where(.artifact-status, .token-badge)[data-state='submitting'],
+:where(.artifact-status, .token-badge)[data-state='unknown'] {
+  border-style: dashed;
+  border-color: var(--control-line);
+  background: var(--inset);
+  color: var(--ink);
+}
+:where(.artifact-status, .token-badge)[data-state='submitted'],
+:where(.artifact-status, .token-badge)[data-state='active'],
+.default-address {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+:where(.artifact-status)[data-state='rejected'] {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-weight: 600;
+}
+.file-tag--warn {
+  border-color: var(--ink);
+  background: var(--warn-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+.consent-host {
+  display: inline-block;
+  padding: 0.125rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--inset);
+  color: var(--ink);
+  font: 500 0.875rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
