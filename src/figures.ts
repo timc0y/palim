@@ -768,48 +768,42 @@ function coverTide(random: () => number, top: number, bottom: number): string {
 // The mark: an open book carried in a boat, on a 16 by 10 grid. This is the only drawing of it.
 // The favicon, wordmark lockup, share image and cover mark are all produced from these rows,
 // so they cannot drift apart. Each row is [row, first column, last column, part].
-type BoatPart = 'page' | 'pageShade' | 'spine' | 'cover' | 'hull' | 'hullShade' | 'keel';
+type BoatPart = 'press' | 'pressShade';
+// The press device: a pilcrow, the typesetter's paragraph mark — the invisible craft of the
+// edition. Two stems, a cap across their tops, the bowl closing into the left stem.
 const BOAT_ROWS: ReadonlyArray<readonly [number, number, number, BoatPart]> = [
-  [0, 1, 4, 'page'],
-  [0, 11, 14, 'pageShade'],
-  [1, 1, 6, 'page'],
-  [1, 9, 14, 'pageShade'],
-  [2, 2, 7, 'page'],
-  [2, 8, 13, 'pageShade'],
-  [3, 3, 6, 'page'],
-  [3, 7, 8, 'spine'],
-  [3, 9, 12, 'pageShade'],
-  [4, 3, 12, 'cover'],
-  [5, 0, 1, 'hull'],
-  [5, 14, 15, 'hull'],
-  [6, 0, 15, 'hull'],
-  [7, 0, 15, 'hull'],
-  [8, 1, 14, 'hullShade'],
-  [9, 3, 12, 'keel'],
+  [0, 5, 12, 'press'],
+  [1, 4, 12, 'press'],
+  [2, 3, 6, 'press'],
+  [2, 9, 10, 'press'],
+  [3, 3, 6, 'press'],
+  [3, 9, 10, 'press'],
+  [4, 4, 6, 'press'],
+  [4, 9, 10, 'press'],
+  [5, 5, 6, 'pressShade'],
+  [5, 9, 10, 'press'],
+  [6, 5, 6, 'pressShade'],
+  [6, 9, 10, 'press'],
+  [7, 5, 6, 'pressShade'],
+  [7, 9, 10, 'press'],
+  [8, 5, 6, 'pressShade'],
+  [8, 9, 10, 'press'],
+  [9, 5, 6, 'pressShade'],
+  [9, 9, 10, 'press'],
 ];
 export const BOAT_GRID = { columns: 16, rows: 10 } as const;
 
 export type BoatPalette = Readonly<Record<BoatPart, string>>;
-// Paper tones deep enough to hold on cream as well as on night, so one colour mark serves both.
+// Rubrication red with a deeper shade in the stem shadow — the scribe's second ink.
 export const BOAT_COLOUR: BoatPalette = {
-  page: '#f3ddaa',
-  pageShade: '#dfc892',
-  spine: '#b89b5e',
-  cover: '#b37851',
-  hull: '#e5a07c',
-  hullShade: '#bc7955',
-  keel: '#764b3a',
+  press: '#b3432b',
+  pressShade: '#8f331d',
 };
-// Two tones only: pages stay apart from the hull, which a single flat colour cannot do.
+// Two tones only, so the device prints inside an edition without colour.
 const BOAT_INK: BoatPalette = {
-  page: PALIM_PALETTE.muted,
-  pageShade: PALIM_PALETTE.muted,
-  spine: PALIM_PALETTE.ink,
-  cover: PALIM_PALETTE.ink,
-  hull: PALIM_PALETTE.ink,
-  hullShade: PALIM_PALETTE.ink,
-  keel: PALIM_PALETTE.ink,
-};
+  press: PALIM_PALETTE.ink,
+  pressShade: PALIM_PALETTE.muted,
+}
 
 export function boatMark(x: number, y: number, cell: number, palette: BoatPalette): string {
   return BOAT_ROWS.map(

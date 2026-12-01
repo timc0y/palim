@@ -963,7 +963,7 @@ const SEND_STATES = {
 // Decorative only: every row below states the same status in words.
 function showHarbour(artifacts) {
   const harbour = $('harbour');
-  // Until something has been sent, every boat would sit in the same place and say nothing.
+  // Until something has been sent, every packet would sit in the same place and say nothing.
   harbour.hidden = !artifacts.some((a) => a.sendState && a.sendState !== 'none');
   harbour.replaceChildren();
   const zones = [
@@ -976,12 +976,12 @@ function showHarbour(artifacts) {
     const zone = document.createElement('div');
     zone.className = `harbour-zone harbour-${name}`;
     for (const _ of moored.slice(0, 4)) {
-      const boat = document.createElement('img');
-      boat.src = '/icons/boat.svg';
-      boat.alt = '';
-      boat.width = 56;
-      boat.height = 42;
-      zone.append(boat);
+      const packet = document.createElement('img');
+      packet.src = '/icons/packet.svg';
+      packet.alt = '';
+      packet.width = 56;
+      packet.height = 42;
+      zone.append(packet);
     }
     if (name === 'fog') harbour.classList.toggle('harbour--fog', moored.length > 0);
     harbour.append(zone);

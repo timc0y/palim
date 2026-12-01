@@ -19,7 +19,7 @@ const wordmarkFont = new Uint8Array(
 );
 const ogCard = await rasterize(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="${escapeXml(PALIM_FONTS.reading)}">
-    <rect width="1200" height="630" fill="#151514"/>
+    <rect width="1200" height="630" fill="#efede5"/>
     <g opacity=".42">${await scene('cloud', 'x="-120" y="-12" width="1440" height="350" preserveAspectRatio="xMidYMin slice"')}</g>
     <g opacity=".5">${await scene('tide', 'x="-120" y="392" width="1440" height="186" preserveAspectRatio="none"')}</g>
     <g shape-rendering="crispEdges">${boatMark(84, 86, 4, BOAT_COLOUR)}</g>
@@ -50,7 +50,7 @@ await writeFile(
 const { columns, rows } = BOAT_GRID;
 const lockupBoat = `<svg xmlns="http://www.w3.org/2000/svg" width="${columns * 2}" height="${rows * 2}" viewBox="0 0 ${columns} ${rows}" shape-rendering="crispEdges">${boatMark(0, 0, 1, BOAT_COLOUR)}</svg>\n`;
 // A 32-unit night tile with the boat at 1.75 units per cell, centred.
-const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#151514"/><g shape-rendering="crispEdges">${boatMark(2, (32 - rows * 1.75) / 2, 1.75, BOAT_COLOUR)}</g></svg>\n`;
+const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#efede5"/><g shape-rendering="crispEdges">${boatMark(2, (32 - rows * 1.75) / 2, 1.75, BOAT_COLOUR)}</g></svg>\n`;
 await writeFile('public/icons/mark-boat.svg', lockupBoat);
 await writeFile('public/mark.svg', tile);
 await writeFile('plugins/palim/assets/mark.svg', tile);
