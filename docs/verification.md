@@ -4,6 +4,50 @@ What has actually been checked, and what remains unverified.
 
 ## Latest deployment
 
+On 1 December 2026 in the afternoon UTC the press identity was deployed to
+https://palim.pages.dev from `main` (head `bff79cf`, three commits on top of
+the morning deployment: the identity move, the live-review fixes, formatting).
+The visual identity moved from the night crossing to the press: the boat
+device retired in favour of a pixel-drawn pilcrow in rubrication red, the
+night, water, clouds and boats removed from the landing and Studio in favour
+of paper, the Shelf harbour's boats replaced by packets in the post, and the
+mark, lockup, favicon, share image and generated covers regenerated. No
+migration was involved; the backend behavior is unchanged except the device
+drawn on generated covers.
+
+Worker `palim` was deployed as version `a2acfe8b-18d5-4d5b-aca5-22181a0871a4`
+with unchanged bindings; Pages project `palim` was deployed as
+`e49e10e9.palim.pages.dev` to production. No secrets, sending domains or
+unrelated Cloudflare infrastructure were altered.
+
+Pre-deploy verification on the exact deployed tree: Prettier `format:check`,
+`tsc --noEmit`, JS syntax checks, all 115 tests, and the full Chromium
+`--browser` runtime proof re-run against the new design — native assets, D1
+identity, discovery and authentication boundaries, consent/PKCE, seven-tool
+MCP flow, bearer token lifecycle, tenant isolation, logout revocation,
+rendered focus contrast 14.87–15.98:1, placeholder contrast 17.13:1, mobile
+layout, create and upload journeys. The visual assertions are semantic
+(measured contrast and behavior), so the same proof verifies the new design
+rather than encoding the old one. The visual direction itself was reviewed
+live by the account holder in a browser against the local dev server, through
+annotation-driven iteration, before deployment.
+
+Post-deploy production smoke: `https://palim.pages.dev/` returned 200 serving
+the press build (no crossing-scene markup; paper book-frame present);
+unauthenticated `GET /api/artifacts` returned the exact `SIGN_IN_REQUIRED`
+boundary; `/.well-known/oauth-authorization-server` returned 200; the strict
+CSP header is served; the regenerated `packet.svg` and pilcrow `mark.svg` are
+live. The holder has not yet exercised the authenticated journey on this
+build; the 30 November journey below remains the detailed behavioral evidence
+for Amazon import.
+
+Known documentation debt at time of deployment: `DESIGN.md` still describes
+the retired night-crossing identity and has not yet been rewritten; nautical
+vocabulary survives in internal names (harbour zones `quay`/`water`/`fog`,
+the `mark-boat.svg` filename) without user-facing effect.
+
+## Previous deployment (same day, morning)
+
 On 1 December 2026 at about 09:20 UTC the night-crossing rewrite was deployed
 to https://palim.pages.dev from `main` (two-commit history, head `98777fc`).
 The deployment carries the new mark, wordmark lockup and share image;
