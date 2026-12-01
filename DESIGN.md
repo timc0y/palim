@@ -1,58 +1,55 @@
 # Palim visual system
 
-Palim is the night crossing: a small boat carries a book across dark water to the
-device you read on. The landing scene draws it, and every other surface takes its
-parts from that one picture. Night is outside, the cream book page is the desk,
-and clay marks the single action that matters. The treatment must stay
-subordinate to the two independent product journeys: create an illustrated EPUB;
-forward an original EPUB or PDF unchanged. Code owns exact literal values; this
-file owns surface boundaries, intent, and contracts.
+Palim is a small press. Its material is print: typeset editions, title pages,
+ruled tables, footnotes, colophons and proofs. Every surface is paper — the
+landing, the Studio sheet, the trust pages — and the mark of the press is the
+pilcrow, the typesetter's invisible paragraph mark, in rubrication red. The
+treatment must stay subordinate to the two independent product journeys: create
+an illustrated EPUB; forward an original EPUB or PDF unchanged. Code owns exact
+literal values; this file owns surface boundaries, intent, and contracts.
 
 Palim is not affiliated with Amazon or Kindle and never borrows their branding.
 
 ## 1. Owners
 
-| File                                 | Owns                                                                                                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `public/theme.css`                   | Shared CSS tokens (`:root`), `@font-face` declarations, and canonical button, text-link and tag/chip primitives                                        |
-| `public/kindle.css`                  | Landing page: night scene, hero, agent-to-book trace, book spread, MCP dock                                                                            |
-| `public/studio.css`                  | Studio: night shell and paper sheet, create/upload forms, result card, Shelf harbour and rows, send slip, receipt, dialogs, Settings                   |
-| `public/style.css`                   | Long-form trust surfaces: `/privacy` and `/authorize`                                                                                                  |
-| `public/icons/boat.svg`              | The scene boat: the full-colour pixel drawing used in scenery and on the share image                                                                   |
-| `public/icons/mark-boat.svg`         | The lockup boat. Written by `scripts/social-card.ts` from the one drawing in `src/figures.ts`; do not edit by hand                                     |
-| `public/mark.svg`                    | Favicon, app tile and plugin icon: the same boat on a night tile, written by the same script. `plugins/palim/assets/mark.svg` is an identical copy     |
-| `public/icons/cloud.svg`, `tide.svg` | Dithered scenery. Used by the landing page, Studio's margins, the Shelf harbour and the share image                                                    |
-| `src/book-styles.ts`                 | Canonical `PALIM_PALETTE`, `PALIM_FONTS`, EPUB `BOOK_CSS`, browser `PREVIEW_CSS`                                                                       |
-| `src/figures.ts`                     | The mark itself (`BOAT_ROWS`, `BOAT_COLOUR`, `boatMark`), `coverSvg` (seeded tide and boat mark), bar-chart SVGs, Mermaid `staticSvg` variable mapping |
-| `scripts/social-card.ts`             | Generates the public Open Graph image from the scene artwork                                                                                           |
-| `scripts/example.ts`                 | Generates local EPUB validation fixtures in `artifacts/`                                                                                               |
+| File                         | Owns                                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `public/theme.css`           | Shared CSS tokens (`:root`), `@font-face` declarations, and canonical button, text-link and tag/chip primitives                                                                                  |
+| `public/kindle.css`          | Landing page: hero, agent-to-book trace, book spread, MCP dock                                                                                                                                   |
+| `public/studio.css`          | Studio: paper shell and sheet, create/upload forms, result card, Shelf harbour and rows, send slip, receipt, dialogs, Settings                                                                   |
+| `public/style.css`           | Long-form trust surfaces: `/privacy` and `/authorize`                                                                                                                                            |
+| `public/icons/packet.svg`    | The harbour packet: a file in the post, one per file in the Shelf harbour                                                                                                                        |
+| `public/icons/mark-boat.svg` | The lockup device — the pilcrow, despite the historical filename. Written by `scripts/social-card.ts` from the one drawing in `src/figures.ts`; do not edit by hand                              |
+| `public/mark.svg`            | Favicon, app tile and plugin icon: the pilcrow on a paper tile, written by the same script. `plugins/palim/assets/mark.svg` is an identical copy                                                 |
+| `src/book-styles.ts`         | Canonical `PALIM_PALETTE`, `PALIM_FONTS`, EPUB `BOOK_CSS`, browser `PREVIEW_CSS`                                                                                                                 |
+| `src/figures.ts`             | The device itself (`BOAT_ROWS`, `BOAT_COLOUR`, `boatMark` — historical names for the pilcrow rows), `coverSvg` (seeded texture and device), bar-chart SVGs, Mermaid `staticSvg` variable mapping |
+| `scripts/social-card.ts`     | Generates the public Open Graph image, the lockup and tile files, and the landing cover image                                                                                                    |
+| `scripts/example.ts`         | Generates local EPUB validation fixtures in `artifacts/`                                                                                                                                         |
 
 ## 2. Identity
 
-- **Symbol:** the boat carrying an open book, drawn once on a 16 by 10 grid in
-  `src/figures.ts`. Every use is produced from those rows: favicon and plugin
-  tile, the lockup, the share image, and the cover mark. There is one colour
-  version, with paper tones deep enough to hold on cream as well as on night,
-  and one two-tone ink version for covers. A single flat colour reads as a face
-  and is not used. The larger scene boat (`public/icons/boat.svg`) is
-  illustration, not the mark.
+- **Symbol:** the pilcrow, drawn once as pixel rows in `src/figures.ts`. Every use
+  is produced from those rows: favicon and plugin tile, the lockup, the share
+  image, and the cover device. There is one colour version — rubrication red
+  with a deeper stem shade — and one two-tone ink version for covers. The
+  pilcrow is the typesetter's own mark: invisible craft made visible, which is
+  what the product does to a manuscript.
 - **Wordmark:** lowercase `palim` in IBM Plex Serif 600, tracking `-0.02em`.
-- **Lockup (owned by `public/theme.css`):** the boat to the left of the wordmark,
-  one and a half ems wide, with a gap of `0.42em`, lifted so its keel rests on
-  the word's baseline. Landing, Studio, Privacy, consent and the share image all
-  use this one lockup; no surface sizes or spaces it differently.
-- **Colour:** night (`--night`), paper (`--surface`, `--paper`, `--field`) and clay
-  (`--clay`). Clay belongs to the boat and to the one primary action in a view.
-  Status is never carried by colour alone.
-- **Boats are rationed.** Outside the landing scene and the share image, a boat
-  appears only as the mark (lockup, favicon, cover) or where it stands for a real
-  file (the Shelf harbour). It is not general decoration: no boats in Studio's
-  margins, on forms, on sign-in or on empty controls.
-- **Texture:** dithered pixel art is scenery. It never decorates a control, a
-  field or a line of reading text.
-- **Picture versus label:** the scene carries the feeling; operational labels stay
-  literal. A file is `Not sent`, `Submitted`, `Not accepted` or `Status unknown`.
-  It is never "moored" or "at sea" in words.
+- **Lockup (owned by `public/theme.css`):** the device to the left of the wordmark,
+  lifted so its foot rests on the word's baseline. Landing, Studio, Privacy,
+  consent and the share image all use this one lockup; no surface sizes or
+  spaces it differently.
+- **Colour:** paper leads everywhere (`--paper`, `--surface`, `--field`), ink
+  carries text (`--ink`, `--ink-soft`, `--muted`), and clay (`--clay`,
+  `--clay-text`) is rubrication red — the scribe's second ink — reserved for the
+  one primary action in a view and small accents. Status is never carried by
+  colour alone.
+- **The device is rationed.** It appears as the mark (lockup, favicon, cover) or
+  the share image. It is not general decoration: no devices on forms, on
+  sign-in or on empty controls.
+- **Picture versus label:** operational labels stay literal. A file is
+  `Not sent`, `Submitted`, `Not accepted` or `Status unknown`. It is never
+  metaphorical in words.
 
 ## 3. Typography
 
@@ -73,21 +70,20 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
 
 ## 4. Web surfaces
 
-- **Home (`/`):** the night scene with two boats behind a centred hero, then one
-  agent-to-book trace: a prompt, its two tool names joined by a dotted route, and
-  a book spread whose cover is a real generated cover image
-  (`public/images/landing-cover.png`, written by `scripts/social-card.ts`). Below
-  it, one panel holds the MCP address, the Codex commands and the setup links,
-  all visible. The header links only to Studio and the source; the hero button
-  is the way to the agent panel.
-- **Studio (`/app`):** a cream sheet set in the night, with the tide in the margins on
-  wide screens and the sheet filling the screen on phones. The
-  header carries the lockup, four always-visible tabs (Create, Forward, Shelf,
-  Settings) and a quiet Privacy link. When the header is too narrow or text is
-  enlarged, the tabs drop to their own line under the lockup; nothing hides
-  behind a menu. The lockup is the way home. Without JavaScript the tabs are
-  hidden and Privacy stays. Errors live beside the failing operation. Initial
-  account-load failure is a visible Studio-unavailable state with Retry.
+- **Home (`/`):** a paper page. A centred hero, then one agent-to-book trace: a
+  prompt, its two tool names joined by a dotted route, and a book spread whose
+  cover is a real generated cover image (`public/images/landing-cover.png`,
+  written by `scripts/social-card.ts`). Below it, one panel holds the MCP
+  address, the Codex commands and the setup links, all visible. The header links
+  only to Studio and the source; the hero button is the way to the agent panel.
+- **Studio (`/app`):** a cream sheet on the paper desk, filling the screen on
+  phones. The header carries the lockup, four always-visible tabs (Create,
+  Forward, Shelf, Settings) and a quiet Privacy link. When the header is too
+  narrow or text is enlarged, the tabs drop to their own line under the lockup;
+  nothing hides behind a menu. The lockup is the way home. Without JavaScript
+  the tabs are hidden and Privacy stays. Errors live beside the failing
+  operation. Initial account-load failure is a visible Studio-unavailable state
+  with Retry.
 - **Result card:** a created book shows its real cover, served from storage, and
   the page heading becomes `Your book is ready`. `Send to Kindle` is the primary
   action when the file fits in an email; Download and Preview are secondary.
@@ -95,12 +91,12 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
   card. A row is the cover (or the format, for an original), the name, one plain
   line of facts (status, expiry, copy number), then Send to Kindle and its icon
   and text actions. Only a submitted, unknown or rejected status is drawn as a
-  chip. Once a file has been sent, a slim harbour banner appears above the rows
-  with one boat per file: at the left when not sent or not accepted, further out
-  when sending or submitted, and in fog when the status is unknown. Before any
-  send it is hidden, because every boat would sit in the same place. The far
-  shore is never drawn, because Palim cannot see Amazon or the Kindle. The
-  banner carries no words and is hidden from assistive technology.
+  chip. Once a file has been sent, a slim harbour strip appears above the rows
+  with one packet per file: at the left when not sent or not accepted, further
+  along when sending or submitted, and in the uncertain zone when the status is
+  unknown. Before any send it is hidden, because every packet would sit in the
+  same place. Arrival is never drawn, because Palim cannot see Amazon or the
+  Kindle. The strip carries no words and is hidden from assistive technology.
 - **Empty Shelf:** one line on expiry and the two ways to add a file.
 - **Opening:** while the account loads, a short clay line runs under the header.
   The reload hint appears only if loading takes more than three seconds.
@@ -109,10 +105,8 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
   file. The receipt state is a mono stamp. `Submitted` never implies Amazon
   import or device confirmation.
 - **Privacy, consent and link pages (`/privacy`, `/authorize`, expired links):**
-  plain paper panels with a hairline border and the shared lockup. Their page
-  titles are the same light serif as Studio's and their header link is the same
-  quiet mono navigation. Strict CSP still forbids inline `<style>`/`<script>` and
-  inline `style` attributes.
+  plain paper panels with a hairline border and the shared lockup. Strict CSP
+  still forbids inline `<style>`/`<script>` and inline `style` attributes.
 - **Interactive baseline:** every interactive control has a rendered hit area of
   at least `44px` in both dimensions.
 - **States (owned by `public/theme.css`):** each control answers the same way.
@@ -130,11 +124,8 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
     `--danger-tint`; an invalid field takes the same red border. Limits and
     refusals use the same box.
   - _Destructive:_ quiet at rest, `--danger` on hover and press.
-- **Motion:** boats bob two pixels in whole steps, on the landing page and in
-  the harbour, each on its own slow rhythm. Nothing else
-  moves beyond the short press feedback, and all of it stops under
-  `prefers-reduced-motion`. The boat does not travel yet. Use the
-  [Motion skill](https://github.com/motiondivision/ai-kit) before adding
+- **Motion:** nothing moves beyond the short press feedback. The press is still.
+  Use the [Motion skill](https://github.com/motiondivision/ai-kit) before adding
   reveals, scroll-linked movement, page transitions or other animation.
 
 ## 5. Components
@@ -153,8 +144,6 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
      (`.delete-trigger`, `.token-revoke`) turn `--danger-ink` on `--danger-tint`.
   - Primary and secondary travel one pixel on press; ghosts do not move. Colour
     transitions take 120ms and stop under `prefers-reduced-motion`.
-  - Dark surfaces restate only the `--quiet-*` and `--ghost-*` tokens. No surface
-    defines its own button.
   - A ghost that leads or ends a line is pulled out by its own padding so its
     text aligns with the edge it sits on.
   - Copy actions share `[data-result='copied']` (inverted ink) and
@@ -226,16 +215,16 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
   or author with other characters produces a warning on the book, not a silent
   blank cover.
 - **Covers (`coverSvg`):** left-aligned title in IBM Plex Serif on cover paper,
-  with a tide of one-bit ink dashes above the title and below the text. The tide
-  is generated from the title, so each book has its own pattern and the same
-  title always draws the same cover. The two-tone boat sits above the author as
-  the only brand mark, and is dropped when long metadata leaves no room. No
-  colour, no greys in the tide, no illustration.
+  with a seeded texture of one-bit ink dashes above the title and below the text.
+  The texture is generated from the title, so each book has its own pattern and
+  the same title always draws the same cover. The two-tone pilcrow sits above the
+  author as the press device, and is dropped when long metadata leaves no room.
+  No colour, no greys in the texture, no illustration.
 - **Cover storage:** the rasterized cover is stored beside the EPUB, served through
   the same signed, expiring links as the preview, and deleted with the book.
-- **Share image:** a crop of the landing scene at 1200×630: cloud, tide, the
-  lockup, the serif headline, one factual line, the scene boat, domain and
-  licence note.
+- **Share image:** a press card at 1200×630: paper sheet on the paper desk, the
+  pilcrow lockup, the serif headline, one factual line, a hairline rule, domain
+  and licence note. Written by `scripts/social-card.ts`.
 - **Browser preview:** the real cover first, then the title and text in IBM Plex
   Serif on cream, with compact mono metadata. Contents start closed. Raster
   figures may keep an opaque white plate because transparency and reader
@@ -250,11 +239,20 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
 ## 7. Responsive, accessibility & proof contracts
 
 - Studio forms, shelf rows, dialogs, and settings must remain usable at 390px
-  wide. Night margins appear only where the viewport is wider
-  than the sheet.
+  wide.
 - Browser proof must continue to cover desktop/mobile landing and Studio,
   create/upload journeys, strict CSP, focus contrast, placeholder contrast,
   shelf target dimensions, account isolation, and reduced-motion behavior.
 - Visual evidence belongs in `artifacts/`; exact-tree claims belong in
   `docs/verification.md`. Browser rendering is not physical Kindle rendering, and
-  the tide cover has not been inspected on a physical Kindle.
+  the cover has not been inspected on a physical Kindle.
+
+## 8. Historical note
+
+Before 1 December 2026 the identity was the night crossing: a boat carrying a
+book across dark water. It was retired because the metaphor collided with a
+neighbouring agent-infrastructure product and only ever served the delivery
+step. Internal names still carry the history honestly: `BOAT_ROWS`/`boatMark` in
+`src/figures.ts` are the pilcrow's rows, `mark-boat.svg` holds the pilcrow, and
+the harbour zones are named `quay`/`water`/`fog`. Renaming them is cosmetic and
+welcome; reintroducing the scenery is not.
