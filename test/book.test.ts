@@ -609,6 +609,73 @@ test('six visual primitives, wide 90deg plates, EPUB3 footnotes and Artifacts in
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('plot figures reject silently shifted meaning at intake', async () => {
+  const base = { alt: 'A described figure', caption: 'A stated caption' };
+  const aligned = {
+    ...base,
+    kind: 'plot',
+    id: 'curve',
+    series: [
+      { label: 'a', values: [1, 2, 3] },
+      { label: 'b', values: [2, 3, 4] },
+    ],
+  };
+  const invalid = [
+    // A band with fewer values than its series is uncertainty silently dropped.
+    {
+      ...aligned,
+      series: [{ label: 'a', values: [1, 2, 3], band: [0.5, 0.5] }],
+    },
+    // A y-range that does not increase inverts the chart without a word.
+    { ...aligned, yRange: [10, -10] },
+    { ...aligned, yRange: [5, 5] },
+    // Series of unequal length have no represented alignment; stretching them
+    // independently across the width invents one.
+    {
+      ...aligned,
+      series: [
+        { label: 'a', values: [1, 2, 3] },
+        { label: 'b', values: [2, 3] },
+      ],
+    },
+    // Pins are sample positions: a fractional or out-of-range pin is moved silently.
+    { ...aligned, pins: [{ at: 1.5, note: 'A note' }] },
+    { ...aligned, pins: [{ at: 7, note: 'A note' }] },
+    { ...aligned, pins: [{ at: -1, note: 'A note' }] },
+  ];
+  for (const figure of invalid) {
+    const manuscript = {
+      ...simpleBook,
+      chapters: [{ title: 'Figures', markdown: `![x](figure:${figure.id})` }],
+      figures: [figure],
+    };
+    assert.equal(BookSchema.safeParse(manuscript).success, false, JSON.stringify(figure));
+    await assert.rejects(buildBook(manuscript), (error: unknown) => {
+      assert.equal((error as { code?: string }).code, 'INVALID_MANUSCRIPT');
+      return true;
+    });
+  }
+  // Domain-marked labels remain independent of sample count; aligned valid plots keep meaning.
+  const valid = {
+    ...aligned,
+    xLabels: ['start', 'middle', 'end'],
+    series: [
+      { label: 'a', values: [1, 2, 3], band: [0.5, 0.5, 0.5] },
+      { label: 'b', values: [2, 3, 4] },
+    ],
+    yRange: [0, 5],
+    pins: [{ at: 1, note: 'A note' }],
+  };
+  assert.equal(
+    BookSchema.safeParse({
+      ...simpleBook,
+      chapters: [{ title: 'Figures', markdown: '![x](figure:curve)' }],
+      figures: [valid],
+    }).success,
+    true,
+  );
+});
+
 test('graph, anatomy and plot figures with dangling references are refused at intake', async () => {
   const base = { alt: 'A described figure', caption: 'A stated caption' };
   const graph = {

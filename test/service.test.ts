@@ -6,6 +6,36 @@ import { MAX_EMAIL_DOCUMENT_BYTES, prepareEmail, messageBudget, canEmail } from 
 import { LIMITS } from '../src/schema.js';
 import { sha256 } from '../src/xml.js';
 
+test('schema rejection explains the repair and costs no render allowance', async () => {
+  const f = await fixture();
+  const before = (await f.palim.account('alice')).limits.renders;
+  const bad = {
+    ...simpleBook,
+    chapters: [{ title: 'Figures', markdown: '![x](figure:curve)' }],
+    figures: [
+      {
+        kind: 'plot',
+        id: 'curve',
+        alt: 'a',
+        caption: 'c',
+        series: [{ label: 'WAL', values: [1, 2, 3], band: [0.5, 0.5] }],
+      },
+    ],
+  };
+  await assert.rejects(f.palim.create('alice', bad), (error: unknown) => {
+    const e = error as { code?: string; message?: string };
+    assert.equal(e.code, 'INVALID_MANUSCRIPT');
+    // The caller can locate the failing figure and learn the repair.
+    assert.match(e.message ?? '', /figures\.0\.series\.0\.band/);
+    assert.match(e.message ?? '', /one value per sample/);
+    // No manuscript content, stack trace or infrastructure detail leaks.
+    assert.doesNotMatch(e.message ?? '', /SELECT|INSERT|at Object|node_modules/);
+    return true;
+  });
+  const after = (await f.palim.account('alice')).limits.renders;
+  assert.equal(after, before);
+});
+
 test('an operator allowance affects only its account and preserves attempts and shared budgets', async () => {
   const f = await fixture();
   const a = await f.palim.upload('alice', pdf(), 'Manual.pdf');

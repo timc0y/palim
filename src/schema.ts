@@ -139,12 +139,49 @@ export const FigureSchema = z.discriminatedUnion('kind', [
     })
     .strict()
     .superRefine((v, ctx) => {
-      for (const pin of v.pins ?? [])
-        if (pin.series !== undefined && pin.series >= v.series.length)
+      // The plot's meaning contract, enforced before rendering so a chart can never
+      // silently shift: series are aligned samples of equal length, a band carries
+      // one uncertainty value per sample, the range increases, and pins mark exact
+      // sample positions. x-labels stay independent: they mark domain positions
+      // (start, middle, end), not individual samples.
+      const lengths = v.series.map((s) => s.values.length);
+      const first = lengths[0]!;
+      for (const [i, s] of v.series.entries())
+        if (s.values.length !== first)
+          ctx.addIssue({
+            code: 'custom',
+            message: `Series '${s.label}' has ${s.values.length} samples but the first series has ${first}; aligned samples need one value per position in every series.`,
+            path: ['series', i, 'values'],
+          });
+      for (const [i, s] of v.series.entries())
+        if (s.band && s.band.length !== s.values.length)
+          ctx.addIssue({
+            code: 'custom',
+            message: `Series '${s.label}' has ${s.values.length} values but ${s.band.length} uncertainty values; the band needs one value per sample or it cannot be drawn honestly.`,
+            path: ['series', i, 'band'],
+          });
+      if (v.yRange && v.yRange[0] >= v.yRange[1])
+        ctx.addIssue({
+          code: 'custom',
+          message: `The y-range must increase: the first value is the bottom of the chart and the second the top.`,
+          path: ['yRange'],
+        });
+      for (const pin of v.pins ?? []) {
+        if (pin.series !== undefined && pin.series >= v.series.length) {
           ctx.addIssue({
             code: 'custom',
             message: `Pin references missing series ${pin.series}.`,
           });
+          continue;
+        }
+        const target = v.series[pin.series ?? 0];
+        if (!target) continue;
+        if (!Number.isInteger(pin.at) || pin.at < 0 || pin.at >= target.values.length)
+          ctx.addIssue({
+            code: 'custom',
+            message: `A pin marks an exact sample position: use a whole number from 0 to ${target.values.length - 1} for series '${target.label}'.`,
+          });
+      }
     }),
   z
     .object({

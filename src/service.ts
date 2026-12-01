@@ -367,13 +367,20 @@ export class Palim {
   async create(owner: string, value: unknown) {
     await this.store.user(owner);
     const parsed = BookSchema.safeParse(value);
-    if (!parsed.success)
-      // One plain sentence for the reader. The issue list is developer detail
-      // and does not belong in a public payload.
+    if (!parsed.success) {
+      // The caller can only repair what it can locate. Schema paths are structure,
+      // not content, so they are safe to return; the messages are the schema's own
+      // plain-language repair guidance. Bounded to the first few issues so the
+      // payload stays small no matter how large the manuscript.
+      const repairs = parsed.error.issues.slice(0, 3).map((issue) => {
+        const where = issue.path.length ? `${issue.path.join('.')}: ` : '';
+        return `${where}${issue.message}`.slice(0, 220);
+      });
       throw new PalimError(
         'INVALID_MANUSCRIPT',
-        'The manuscript could not be rendered. Check the title, the language code and the chapter text.',
+        `The manuscript could not be rendered. ${repairs.join(' ')}`.slice(0, 700),
       );
+    }
     await this.store.admit(owner, 'render');
     const book: Book = parsed.data;
     const assets = new Map<string, Asset>();
