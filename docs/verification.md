@@ -2,121 +2,44 @@
 
 What has actually been checked, and what remains unverified.
 
-## Undeployed changes
-
-The night-crossing identity work on branch `night-crossing-identity` (working
-tree of 30 November 2026) is committed but not deployed. The
-"Latest deployment" record below still describes what `palim.pages.dev` serves.
-
-Net effect of the work: new mark, wordmark lockup and share image; generated
-covers drawn from each book's title, rasterized and stored beside the EPUB and
-shown on the result card, Shelf and preview; the Shelf reporting each file's
-latest send state; Studio, Privacy and consent restyled; the menu replaced by
-four always-visible header tabs; one shared button/link family and one control
-state system across Studio and the landing page; one disclosure style, icon
-actions, and a real generated cover on the landing page; one mark drawing that
-generates the favicon, lockup, share image mark and cover mark; dead assets, stylesheets,
-scripts and tokens removed. Rest, hover, press, focus and disabled states were
-inspected on forced-state sheets for light and dark surfaces, and spacing,
-wrapping and corner details on double-density close-ups.
-
-Committed on the same branch on 30 November 2026, also undeployed: the
-roast-driven cleanup and the persistence refactor.
-The cleanup removed dead assets, selectors,
-tokens, unreachable branches and a masking bug, condensed this record, and
-corrected scared copy that live proof had already resolved. The refactor gives
-persistence one owner: `Palim` authenticates once per operation instead of
-every store method re-checking the account, all D1 access lives in `Store`
-(routes and MCP consume service use-cases against a compile-enforced private
-store), identity reconciliation no longer writes on every authenticated read,
-the delivery outcome write no longer hides inside the provider catch, figure
-references are validated at intake instead of silently dropped at render, and
-migration `0009-drop-retired-indexes.sql` drops two indexes nothing queries.
-Account deletion gained its first behavioural test. 115 tests pass, and the
-disposable native workerd/D1/R2/OAuth/MCP runtime proof passed after the
-refactor. Migration `0009` must be applied to production D1 when this work
-deploys.
-
-Further committed on the same day: the shelf/landing/prose refinement
-and the shared figure plate. After those commits the
-full Chromium runtime proof passed again end-to-end (navigation, mobile
-layout, create and upload journeys, focus contrast 15.89-15.98:1) and 115
-tests pass. The branch is ahead of the deployed production build.
-
-Local checks passed on that tree: Prettier `format:check`, `tsc --noEmit`, JS
-syntax checks, `npm run build`, `npm run example`
-(`artifacts/palim-sample.epub`, `132,365` bytes, SHA-256
-`1be67d0e8a7443290ad24d253f49da1b00cb0c8f5fe70fce37ecfeaffab431b0`), all 111
-unit and behavioural tests, and both
-`uv run --with playwright python scripts/runtime-proof.py --browser` and
-`--pages --browser` (home focus contrast `15.89:1`, workspace focus contrast
-`15.98:1`, placeholder contrast `17.13:1`). Rasterized covers, the share image
-and the restyled pages were inspected by eye at 1280-1440px and 390px wide.
-Motion was not watched in a browser: the bob is checked only as CSS behind a
-`prefers-reduced-motion` guard.
-
-Not checked: EPUBCheck (no local Java runtime; CI runs it), the Shelf strip and
-row chips with real submitted, rejected or unknown sends in a browser (covered
-by a service test only), the tide cover on a physical Kindle, Amazon import, and
-anything on production. Cover text outside the embedded Latin glyphs, such as
-Cyrillic, Greek, Arabic or CJK, is still missing from the rasterized cover; the
-book now carries a warning saying so. The gap predates this work: the embedded Manrope
-instances hold 223 Latin glyphs. Drawing those scripts
-needs more embedded fonts, which has not been decided.
-
 ## Latest deployment
 
-On 25 November 2026 at 19:54 UTC the pre-redesign source was deployed to
-https://palim.pages.dev (no new D1 migrations; remote D1 `palim`
-`7328bb73-47d8-415c-9c21-7efe595961e8` remains at `0008-mcp-token.sql`). Worker
-`palim` in account `04d3e478b1ddf0f5147120cacbf430de` was deployed as version
-`1b079c8c-a984-40f0-b968-c19518f73b14` (previous version
-`584142ec-4096-4611-a91b-05a400d61bab`), and Cloudflare Pages project `palim`
-was deployed to production deployment `1a66ef4a-0af4-437e-8dbe-5237f854fb56`
-(`https://1a66ef4a.palim.pages.dev`, previous
-`20b3ac49-09b7-413a-a201-c92bbd96a9fd`) at https://palim.pages.dev. No secrets,
-sending domains (`reading@palim.timc0y.com`), or unrelated Cloudflare
-infrastructure were altered.
+On 1 December 2026 at about 09:20 UTC the night-crossing rewrite was deployed
+to https://palim.pages.dev from `main` (two-commit history, head `98777fc`).
+The deployment carries the new mark, wordmark lockup and share image;
+generated covers drawn from each book's title, shown on the result card, Shelf
+and preview; the Shelf reporting each file's latest send state; the restyled
+Studio, Privacy, consent and landing surfaces; the simplified shelf/landing
+layout; and the backend hardening: persistence consolidated under one owner
+with authentication once per operation, figure validation at schema intake,
+migration `0009-drop-retired-indexes.sql`, and the deleted never-run proof
+suite. The repository history was rewritten to a fresh root commit before this
+deployment; commit hashes from before the rewrite are no longer reachable.
 
-Public GET checks against `https://palim.pages.dev` matched all 34 served
-public routes (`/`, `/app`, `/privacy`, and all 31 non-HTML files under
-`public/`, including the night-crossing artwork `icons/cloud.svg`,
-`icons/tide.svg`, and `icons/boat.svg`, updated `og.png`, client scripts,
-stylesheets, self-hosted fonts, licence files, `mark.svg`, `robots.txt`,
-`palim-plugin.zip`, and `palim-plugin.sha256`) byte for byte against the deployed source, while `/index.html`, `/app.html`, and `/privacy.html` returned HTTP
-`307` canonical clean-URL redirects. `/`, `/app`, and `/privacy` returned strict
-`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
-CSP headers. Unauthenticated `GET /api/account` (`SIGN_IN_REQUIRED`) and
-`GET /mcp` returned `401`; an invalid Personal MCP bearer on `POST /mcp`
-returned `401` (`UNAUTHORISED`); `/.well-known/oauth-protected-resource/mcp`
-returned `200` advertising `https://palim.pages.dev/mcp` and
-`https://palim.pages.dev`; and retired sample routes (`/sample.epub`,
-`/sample.html`, `/example.json`) returned `404`. The served `palim-plugin.zip`
-is `2,402` bytes with SHA-256
-`4358c29a3d5a32cbac82a514c60ae69cff3470b0901f4c62e2b72a35cda455ed`.
+Migration `0009` was applied to production D1 `palim` immediately before the
+Worker deploy (the only pending migration; it drops two indexes nothing
+queries). Worker `palim` was deployed as version
+`6fc781e6-394d-482d-8ce8-f12edd3a692c` with the existing bindings (OAUTH_KV,
+EMAIL, D1 `palim`, R2 `palim-books`, rate limit, ORIGIN
+`https://palim.pages.dev`, SENDER `reading@palim.timc0y.com`). Pages project
+`palim` was then deployed as `3e4c80ef.palim.pages.dev` to production. No
+secrets, sending domains or unrelated Cloudflare infrastructure were altered.
 
-Local checks passed before that deployment: Prettier `format:check`,
-`tsc --noEmit`, JS syntax checks, `npm audit --omit=dev --audit-level=high` (`0`
-vulnerabilities), `npm run build`, `npm run example` (`artifacts/palim-sample.epub`,
-`126,521` bytes, SHA-256
-`d55b27ac3d0fc8ee59135c1ce3504cba914014a9c0239cde01769e63b56cf0b9`), all 108 unit
-and behavioural tests (including the six minimal monochrome visual primitives
-`plot`, `graph`, `trace`, `anatomy`, `equation`, and `table`, `wide: true` 90°
-rotated plates, native EPUB3 `noteref`/`footnote` markup, and the `nav.xhtml`
-`loi` Artifacts index), and both
-`uv run --with playwright python scripts/runtime-proof.py --browser` and
-`--pages --browser` (home focus contrast `15.89:1`, workspace focus contrast
-`14.49:1`, placeholder contrast `14.24:1`, zero horizontal overflow from `320px`
-to `1440px` and at `200%` text zoom). Visual inspection of `resvg`-rasterized
-PNGs verified the minimal cover and all six visual primitives. Local EPUBCheck
-was not run on this machine because no Java runtime is installed; CI runs
+Pre-deploy local proof on the exact deployed tree: Prettier `format:check`,
+`tsc --noEmit`, JS syntax checks, all 115 tests, and the full Chromium
+`--browser` runtime proof (native assets, D1 identity, discovery and
+authentication boundaries, consent/PKCE, seven-tool MCP flow, bearer token
+lifecycle, tenant isolation, logout revocation, focus contrast 15.89-15.98:1,
+mobile layout, create and upload journeys). The deploy command itself re-ran
+preflight, typecheck, syntax checks and the full test suite before uploading.
 
-An earlier change switched the canonical Cloudflare
-Pages front door from `https://palim-timc0y.pages.dev` to
-https://palim.pages.dev (Worker `ae2ab2a1-7022-464b-805c-20e2d0dce47a`, Pages
-`b03b094f-39b1-4c64-9a12-0ac0dc0cd119`). Legacy project `palim-timc0y` remains
-intact temporarily and refuses requests with HTTP `400` (`ORIGIN`) so old
-bookmarks cannot create split OAuth metadata.
+Post-deploy production smoke: `https://palim.pages.dev/` returned 200 serving
+the new build (night-scene and studio markers present); unauthenticated
+`GET /api/account` returned `SIGN_IN_REQUIRED`;
+`/.well-known/oauth-protected-resource/mcp` returned 200; the strict
+`default-src 'self'` CSP header is served. Authenticated production journeys
+on this build are not yet exercised; the 30 November journey below was proven
+on the previous build and remains the behavioral evidence for Amazon import.
 
 ## Live authenticated journey (30 November 2026)
 
