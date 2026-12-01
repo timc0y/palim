@@ -803,7 +803,7 @@ export const BOAT_COLOUR: BoatPalette = {
 const BOAT_INK: BoatPalette = {
   press: PALIM_PALETTE.ink,
   pressShade: PALIM_PALETTE.muted,
-}
+};
 
 export function boatMark(x: number, y: number, cell: number, palette: BoatPalette): string {
   return BOAT_ROWS.map(
