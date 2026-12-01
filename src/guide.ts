@@ -18,7 +18,7 @@ Use short sections, readable code and narrow tables. Keep warnings understandabl
 
 For an authorized client image, call import_image with the actual file object, then use its returned artifactId as the figure assetId. Images must be PNG/JPEG, at most 20 MiB and four million pixels; distinct assets in a book total at most 8 MiB. Imports use the shared upload allowance and expire after 24 hours. Never invent a URL or put image bytes in the manuscript. Check warnings; preview is not proof of Kindle or screen-reader behaviour.
 
-Return the draft’s private download/preview, expiry and warnings. Drafts do not send email or require Kindle setup. Files expire after 24 hours; signed links expire after 15 minutes. If a signed link is stale but the artifact is still available, call get_artifact with its artifactId for fresh links. After the artifact expires, retrieve the original or recreate it only when appropriate. Link recovery never resends a document.
+Return the draft’s private download/preview, expiry and warnings. Drafts do not send email or require Kindle setup. Files expire after 24 hours; signed links expire after 15 minutes. If a signed link is stale but the artifact is still available, call get_artifact with its artifactId for fresh links. If a creation or import response is lost before the artifactId is known, call list_artifacts to find the exact artifact and recover the same bytes; never recreate or resend to compensate for a lost response. After the artifact expires, retrieve the original or recreate it only when appropriate. Link recovery never resends a document.
 
 ## Forward an existing EPUB/PDF
 

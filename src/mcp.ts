@@ -119,6 +119,22 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
     async ({ artifactId }) => run('books:read', async () => palim.artifactView(owner, artifactId)),
   );
   server.registerTool(
+    'list_artifacts',
+    {
+      title: 'List owned artifacts for recovery',
+      description:
+        'List this signed-in account’s unexpired artifacts with their IDs, names, types, sizes, hashes, expiry and fresh private links. Use when a creation or import response was lost: find the exact artifact here and recover the same bytes without rendering again, importing again or sending. Read-only; never sends mail.',
+      inputSchema: z.object({}).strict(),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async () => run('books:read', async () => palim.artifactList(owner)),
+  );
+  server.registerTool(
     'create_book',
     {
       title: 'Create an illustrated EPUB',

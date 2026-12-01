@@ -586,6 +586,17 @@ export class Palim {
     await this.store.user(owner);
     return this.artifactResult(await this.store.artifact(owner, artifactId));
   }
+  async artifactList(owner: string) {
+    await this.store.user(owner);
+    // Recovery reads only: the store already bounds the list to 30 unexpired
+    // owned artifacts, and artifactResult refreshes each link without rendering,
+    // importing or sending anything.
+    return {
+      artifacts: await Promise.all(
+        (await this.store.artifacts(owner)).map((a) => this.artifactResult(a)),
+      ),
+    };
+  }
   async listDestinations(owner: string) {
     const user = await this.store.user(owner);
     const destinations = (await this.store.destinations(owner)).map(({ id, label }) => ({

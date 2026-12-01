@@ -96,6 +96,7 @@ test('personal MCP token resolves owner for /mcp tools and never authenticates b
     'get_delivery',
     'get_guide',
     'import_image',
+    'list_artifacts',
     'list_destinations',
     'send_document',
   ]);

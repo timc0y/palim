@@ -27,6 +27,7 @@ test('official MCP client lists the guide and publishing tools and creates a dra
       'get_delivery',
       'get_guide',
       'import_image',
+      'list_artifacts',
       'list_destinations',
       'send_document',
     ]);

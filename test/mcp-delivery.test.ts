@@ -407,6 +407,44 @@ test('MCP delivery ownership and scope failures occur before email submission', 
   }
 });
 
+test('an agent that loses a creation response recovers the artifact through list_artifacts', async () => {
+  const f = await fixture();
+  const alice = await connect(f);
+  // The artifact is committed, then the response carrying its ID is lost.
+  const created = output(
+    await alice.client.callTool({ name: 'create_book', arguments: simpleBook }),
+  );
+  const lostId = created.artifactId;
+  const rendersBefore = (await f.palim.account('alice')).limits.renders;
+
+  const recovered = output(await alice.client.callTool({ name: 'list_artifacts', arguments: {} }));
+  const list = recovered.artifacts as Array<Record<string, unknown>>;
+  const found = list.find((a) => a.artifactId === lostId);
+  assert.ok(found, 'the lost artifact is discoverable');
+  assert.equal(found!.sha256, created.sha256);
+  assert.equal(found!.filename, created.filename);
+  assert.equal(typeof found!.expiresAt, 'string');
+  assert.equal(typeof found!.downloadUrl, 'string');
+
+  // The refreshed link serves the same bytes — recovery without re-rendering.
+  const download = await f.palim.download(
+    new Request(found!.downloadUrl as string),
+    lostId as string,
+    'file',
+  );
+  assert.equal(download.status, 200);
+  const bytes = new Uint8Array(await download.arrayBuffer());
+  assert.equal(bytes.length, created.bytes);
+
+  // Recovery is read-only: no render debit, no send, and no other account sees it.
+  assert.equal((await f.palim.account('alice')).limits.renders, rendersBefore);
+  const bob = await connect(f, 'bob');
+  const bobList = output(await bob.client.callTool({ name: 'list_artifacts', arguments: {} }));
+  assert.equal((bobList.artifacts as unknown[]).length, 0);
+  await alice.close();
+  await bob.close();
+});
+
 test('destination discovery is scoped, tenant-owned, email-free and read-only', async () => {
   const f = await fixture();
   f.sql.prepare('DELETE FROM reader_destinations WHERE owner=?').run('alice');
