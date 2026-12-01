@@ -6,7 +6,6 @@ if (mcpLabel) mcpLabel.textContent = 'MCP address';
 if (pluginHost) pluginHost.hidden = location.origin === 'https://palim.pages.dev';
 
 const dock = document.getElementById('mcp-dock');
-const connect = document.querySelector('.connect');
 const timers = new WeakMap();
 let copySequence = 0;
 let manualSelection;
@@ -35,11 +34,6 @@ function clearManualSelection() {
   manualSelection = null;
 }
 
-function isVisible(element) {
-  const details = element.closest('details');
-  return !details || details.open;
-}
-
 async function copyTarget(button, commands, label) {
   if (button.getAttribute('aria-busy') === 'true') return;
   const session = ++copySequence;
@@ -62,12 +56,12 @@ async function copyTarget(button, commands, label) {
   }
   try {
     await navigator.clipboard.writeText(commands.textContent.trim());
-    if (session !== copySequence || !isVisible(button)) return;
+    if (session !== copySequence) return;
     button.textContent = 'Copied';
     button.dataset.result = 'copied';
     status.textContent = `${label} copied.`;
   } catch {
-    if (session !== copySequence || !isVisible(button)) return;
+    if (session !== copySequence) return;
     if (document.activeElement !== focusAtStart) {
       button.textContent = 'Copy';
       button.removeAttribute('aria-busy');
@@ -127,18 +121,11 @@ function resetScope(scope) {
   }
 }
 
-if (connect) {
-  new MutationObserver((changes) => {
-    if (changes.some((change) => change.oldValue !== null)) resetScope(connect);
-  }).observe(connect, { attributes: true, attributeFilter: ['open'], attributeOldValue: true });
-
-  connect.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.repeat || !connect.open) return;
-    event.preventDefault();
-    connect.open = false;
-    connect.querySelector('summary')?.focus();
-  });
-}
+// Escape abandons a copy in progress and clears a manual selection, wherever focus is in the dock.
+dock?.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.repeat) return;
+  resetScope(dock);
+});
 
 if (dock) {
   for (const trigger of document.querySelectorAll('a[href="#mcp-dock"]')) {

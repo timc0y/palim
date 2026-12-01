@@ -113,9 +113,6 @@ function updateDailyReset() {
   });
   return $('daily-reset');
 }
-document.querySelector('.limits').addEventListener('toggle', (event) => {
-  if (event.currentTarget.open) updateDailyReset();
-});
 let expiryTimer;
 let nextExpiry = Infinity;
 function scheduleExpiry(timestamp) {
@@ -421,7 +418,6 @@ function returnToFile(saved = false) {
   } else (trigger || $('studio-title')).focus();
 }
 function focusPersonalSender() {
-  $('amazon-steps').open = true;
   $('copy-sender').focus();
 }
 $('show-personal-sender').addEventListener('click', (event) => {
@@ -489,7 +485,6 @@ $('share-send').addEventListener('click', (event) =>
       else {
         $('share-dialog').close();
         setSetupReturn(context);
-        if (context.firstAddress) $('amazon-steps').open = true;
         navigateStudio('#studio-settings');
         $('kindle-email').focus();
       }
@@ -1104,8 +1099,6 @@ function showReaders(destinations) {
   }
   const count = destinations.length ? `${destinations.length} of 5 saved` : 'None saved';
   if ($('destination-status').textContent !== count) $('destination-status').textContent = count;
-  $('destination-status').title = count;
-  $('destination-status').style.setProperty('--saved', destinations.length);
   const full = destinations.length >= 5;
   $('destination-form').hidden = full;
   $('reader-limit').hidden = !full;
@@ -1305,6 +1298,7 @@ function showAccount(account) {
     selectedReaderId = account.defaultDestinationId || '';
   const limits = account.limits;
   $('allowance').hidden = !limits;
+  updateDailyReset();
   if (limits) {
     updateDailyReset();
     $('limit-renders').textContent = limits.renders;
@@ -1506,6 +1500,8 @@ function chooseTask(hash) {
     !$('workspace-subtitle').textContent || (signedOut && !$('login-code-form').hidden && !startup);
   $('workbench').hidden = settings;
   $('studio-settings').hidden = !settings;
+  // The reset time is always on show now, so it is refreshed whenever Settings opens.
+  if (settings) updateDailyReset();
   if (!settings && $('personal-token').open) $('personal-token').open = false;
   if (!shelf) $('files-panel').querySelector(':scope > .action-feedback[role=status]')?.remove();
   $('files-panel').hidden = !shelf;
@@ -1817,7 +1813,6 @@ function parseChapters(markdown, fallbackTitle) {
 }
 
 function updateMetadataValues() {
-  const author = $('creator').value.trim();
   const entered = $('language').value.trim();
   const code = entered.replaceAll('_', '-').toLowerCase();
   const suggestion = Array.from($('book-languages').options).find(
@@ -1833,11 +1828,10 @@ function updateMetadataValues() {
       if (!(error instanceof RangeError)) throw error;
     }
   }
-  const values = $('metadata-values');
-  $('metadata-author').textContent = author;
-  $('metadata-language').textContent = language;
-  $('metadata-separator').hidden = !(author && language);
-  values.hidden = !author && !language;
+  // The field accepts a name or a code; a code is echoed back as the language it means.
+  const hint = $('metadata-language');
+  hint.textContent = language;
+  hint.hidden = !language || language.toLowerCase() === entered.toLowerCase();
 }
 for (const field of [$('creator'), $('language')])
   field.addEventListener('input', updateMetadataValues);

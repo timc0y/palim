@@ -148,15 +148,7 @@
                     ></textarea>
                     <p class="field-help" id="manuscript-count" hidden></p>
                   </div>
-                  <details class="book-metadata">
-                    <summary aria-labelledby="metadata-label" aria-describedby="metadata-values">
-                      <span
-                        ><span id="metadata-label">Author and language</span
-                        ><small id="metadata-values" hidden
-                          ><bdi id="metadata-author"></bdi><span id="metadata-separator"> · </span
-                          ><bdi id="metadata-language"></bdi></small
-                      ></span>
-                    </summary>
+                  <div class="book-metadata">
                     <div class="field-row">
                       <div>
                         <label for="creator">Author <span>(optional)</span></label>
@@ -181,6 +173,7 @@
                           required
                         />
                         <p class="field-help" id="language-error" hidden></p>
+                        <p class="field-help" id="metadata-language" hidden></p>
                         <datalist id="book-languages">
                           <option value="English" data-code="en"></option>
                           <option value="British English" data-code="en-GB"></option>
@@ -198,7 +191,7 @@
                         </datalist>
                       </div>
                     </div>
-                  </details>
+                  </div>
                   <div class="actions">
                     <button type="submit">Create EPUB</button>
                     <button
@@ -304,7 +297,7 @@
             <div class="settings-content">
               <section class="panel reader-panel">
                 <div class="reader-heading">
-                  <h2>Kindle addresses</h2>
+                  <h2>Kindle</h2>
                   <p id="destination-status" role="status" tabindex="-1"></p>
                 </div>
                 <div id="reader-list"></div>
@@ -355,7 +348,7 @@
                 </section>
               </section>
               <section class="panel sender-panel">
-                <h2>Approve this sender in Amazon</h2>
+                <p class="group-label" id="sender-label">Approve this sender in Amazon</p>
                 <div class="sender-controls">
                   <strong id="sender-address"></strong>
                   <button
@@ -375,45 +368,19 @@
                     tabindex="-1"
                   ></span>
                 </div>
-                <details class="amazon-setup" id="amazon-steps">
-                  <summary>Amazon setup steps</summary>
-                  <ol>
-                    <li>
-                      Open your content and device settings on
-                      <a
-                        href="https://www.amazon.com/mycd"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Amazon.com (opens in a new tab)"
-                        >Amazon.com</a
-                      >
-                      or
-                      <a
-                        href="https://www.amazon.co.uk/mycd"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Amazon.co.uk (opens in a new tab)"
-                        >Amazon.co.uk</a
-                      >.
-                    </li>
-                    <li>
-                      Choose <strong>Preferences</strong>, then
-                      <strong>Personal Document Settings</strong>.
-                    </li>
-                    <li>Add your Palim sender address to the approved sender list.</li>
-                  </ol>
-                  <p class="field-help">
-                    <a
-                      href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GX9XLEVV8G4DB28H"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      >Send to Kindle help</a
-                    >
-                  </p>
-                </details>
+                <p class="field-help" id="amazon-steps">
+                  In Amazon, open Preferences → Personal Document Settings and add this address as
+                  an approved sender.
+                  <a
+                    href="https://www.amazon.com/gp/help/customer/display.html?nodeId=GX9XLEVV8G4DB28H"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Send to Kindle help</a
+                  >
+                </p>
               </section>
               <section class="panel connect-panel" id="connect-agent">
-                <h2>Connect an agent</h2>
+                <h2>Agent</h2>
                 <div id="agent-setup">
                   <code id="mcp-url"></code
                   ><button
@@ -512,8 +479,7 @@
                     Delete account
                   </button>
                 </div>
-                <details class="limits">
-                  <summary>File sizes and daily limits</summary>
+                <div class="limits">
                   <div id="allowance" hidden>
                     <h3 id="daily-limits">
                       Daily limits reset at <time id="daily-reset">00:00 UTC</time>
@@ -548,7 +514,7 @@
                       >Amazon’s Send to Kindle</a
                     >.
                   </p>
-                </details>
+                </div>
               </section>
             </div>
           </section>

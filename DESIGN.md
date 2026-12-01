@@ -77,8 +77,8 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
   agent-to-book trace: a prompt, its two tool names joined by a dotted route, and
   a book spread whose cover is a real generated cover image
   (`public/images/landing-cover.png`, written by `scripts/social-card.ts`). Below
-  it, one panel holds the MCP address and a single disclosure with setup for
-  every client. The header links only to Studio and the source; the hero button
+  it, one panel holds the MCP address, the Codex commands and the setup links,
+  all visible. The header links only to Studio and the source; the hero button
   is the way to the agent panel.
 - **Studio (`/app`):** a cream sheet set in the night, with the tide in the margins on
   wide screens and the sheet filling the screen on phones. The
@@ -104,8 +104,6 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
 - **Empty Shelf:** one line on expiry and the two ways to add a file.
 - **Opening:** while the account loads, a short clay line runs under the header.
   The reload hint appears only if loading takes more than three seconds.
-- **First send:** Settings numbers its two required cards in order: Kindle
-  addresses, then the approved sender.
 - **Send slip and receipt:** the Send dialog is a paper slip with dashed rules
   that names the file, the destination and that one email carries this exact
   file. The receipt state is a mono stamp. `Submitted` never implies Amazon
@@ -187,9 +185,19 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
 - **File cover (`.file-cover`):** the stored cover image for a generated book, or a
   paper tile naming the format for an original. Palim never opens an original to
   draw one.
-- **Address slots (`#destination-status`):** saved Kindle addresses drawn as five
-  dots, filled for each one saved. The words (`2 of 5 saved`) remain as the
-  element's text for screen readers and as its tooltip.
+- **Few headings.** A screen has one page title and as few section headings as
+  its content needs. Settings has three groups: Kindle (saved addresses, the
+  form, and the sender to approve under a label), Agent and Account. Something
+  that names one field or one value is a label, not a heading.
+- **No ornaments on headings.** A heading is its words: no step numbers, counters,
+  dots or empty-state badges beside it. A neutral fact (`Not sent`, `2 chapters`,
+  `Copy 1 of 2`) is plain text; only a state that needs attention is a chip.
+- **Rhythm.** Vertical space comes from one 8px scale on every surface: 4–8
+  inside a group (a label and its field, a file's name and its facts), 16
+  between a group and its actions, 24 between fields and under a section
+  heading, 40–48 around sections and above a page title. Related things always
+  sit closer than unrelated ones. Every Studio view starts its title and its
+  content at the same offsets and on the same left edge.
 - **Room over boxes.** Settings sections are separated by space and a hairline,
   not by cards. A Shelf row reads top to bottom at every width: name, one line of
   facts (status, expiry), then its actions. File size lives in File details only.
@@ -197,10 +205,14 @@ Palim is not affiliated with Amazon or Kindle and never borrows their branding.
   files, so the Shelf heading is kept for structure but not shown; a finished
   book's heading and cover replace the `EPUB created` label; the landing page
   has no claims row or duplicate footer navigation.
-- **Disclosures (owned by `public/theme.css`):** every section that opens (book
-  details, Amazon steps, token, limits, the landing page's agent setup) is the
-  same row: a label, an optional quiet value, and a plus that becomes a minus.
-  No surface styles its own.
+- **Nothing folds away.** There are no accordions or plus-and-minus rows. Content
+  that matters is shown; content that does not is removed. Author and language
+  are two ordinary fields on the Create form, the Amazon instruction is one help
+  sentence under the sender address, limits are a short list under Account, and
+  the landing page shows its setup commands and links under the MCP address.
+- **The one exception** is the personal token, because a secret should stay
+  hidden until asked for and be cleared when put away. Its trigger is a labelled
+  row ending in a `Manage` / `Done` button, not a plus sign.
 - **Picker:** the Kindle picker is a native select drawn as a field with one small
   chevron.
 

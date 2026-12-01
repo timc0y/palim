@@ -674,3 +674,42 @@ html {
 .mcp-dock .connect {
   margin-top: 1rem;
 }
+
+/* Setup is shown, not folded away: the Codex commands and the two links sit under the address. */
+.mcp-dock .connect {
+  padding-top: 1rem;
+}
+.connect__body {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.mcp-dock .connect__links a {
+  color: var(--ghost-ink);
+  text-decoration: none;
+}
+.mcp-dock .connect__links a:hover {
+  color: var(--ghost-ink-strong);
+}
+/* Commands wrap inside their box, so a long one never widens the page. */
+.connect__body .line,
+.connect__body .line__commands {
+  min-width: 0;
+}
+.connect__body .line__commands {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.connect__links {
+  flex-wrap: wrap;
+}
+.connect__guide {
+  display: inline-block;
+  padding-block: 0.8125rem;
+  line-height: 1.3;
+}
+@media (max-width: 44rem) {
+  .connect__body .line__copy {
+    justify-self: stretch;
+  }
+}
