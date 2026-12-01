@@ -37,9 +37,12 @@ Post-deploy production smoke: `https://palim.pages.dev/` returned 200 serving
 the new build (night-scene and studio markers present); unauthenticated
 `GET /api/account` returned `SIGN_IN_REQUIRED`;
 `/.well-known/oauth-protected-resource/mcp` returned 200; the strict
-`default-src 'self'` CSP header is served. Authenticated production journeys
-on this build are not yet exercised; the 30 November journey below was proven
-on the previous build and remains the behavioral evidence for Amazon import.
+`default-src 'self'` CSP header is served. Later on 1 December the account
+holder exercised the deployed build in production and confirmed it works.
+That is a holder confirmation without granular evidence: no artifact hashes,
+receipt identifiers or Kindle-side observations were recorded for it, so the
+30 November journey below remains the detailed behavioral evidence for Amazon
+import.
 
 ## Live authenticated journey (30 November 2026)
 
