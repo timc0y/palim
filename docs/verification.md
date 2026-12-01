@@ -4,6 +4,30 @@ What has actually been checked, and what remains unverified.
 
 ## Latest deployment
 
+On 1 December 2026 in the evening UTC the correctness handoff implementation was
+deployed to https://palim.pages.dev from `main` (head `03b9b5d`, four commits on
+top of the afternoon deployment). Worker `palim` version
+`b48c7f77-6437-4f50-94a4-f5cdad639699`; Pages deployment `a514f413`. No
+migration was involved. The deployment carries: the plot meaning contract
+(aligned equal-length series, band-per-sample, increasing range, exact pin
+positions) with repair-useful schema errors at no render debit; the
+`list_artifacts` MCP recovery tool; rendering provenance — the source sidecar
+now records effective rendering time and the deploying build's git revision,
+injected through the new `BUILD_REVISION` variable, null when absent, with
+EPUB byte-determinism untouched; the difficult-book corpus cases (long
+headings, boundary tables, dense uncertainty plots); the rewritten press
+DESIGN.md; the corrected press share image (the night-scene og image was live
+until this deployment); and Worker observability enabled. Pre-deploy: 120/120
+tests, tsc, format, preflight on the exact deployed tree. Post-deploy smoke:
+homepage 200, exact `SIGN_IN_REQUIRED` boundary, OAuth discovery 200, strict
+CSP, press og.png 200. The authenticated journey has not been exercised on
+this build; the 30 November journey below remains the detailed evidence.
+External uptime monitoring remains an open owner decision; physical e-ink,
+fresh-host OAuth consent and the near-25-MiB provider boundary remain
+unexercised as before.
+
+## Previous deployment (same day, afternoon)
+
 On 1 December 2026 in the afternoon UTC the press identity was deployed to
 https://palim.pages.dev from `main` (head `bff79cf`, three commits on top of
 the morning deployment: the identity move, the live-review fixes, formatting).
