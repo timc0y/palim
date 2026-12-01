@@ -213,21 +213,37 @@ export async function buildBook(
   value: unknown,
   assets: ReadonlyMap<string, Asset> = new Map(),
   now = new Date(),
+  build?: string,
 ): Promise<BuiltBook> {
-  return buildParsedBook(parseManuscript(value), assets, now);
+  return buildParsedBook(parseManuscript(value), assets, now, build);
 }
 
 export async function buildParsedBook(
   book: Book,
   assets: ReadonlyMap<string, Asset> = new Map(),
   now = new Date(),
+  build?: string,
 ): Promise<BuiltBook> {
   const script = new Intl.Locale(book.language).maximize().script;
   const rtl = ['Adlm', 'Arab', 'Hebr', 'Mand', 'Nkoo', 'Rohg', 'Samr', 'Syrc', 'Thaa'].includes(
     script ?? '',
   );
-  const source = JSON.stringify(book, null, 2),
-    identifier = `urn:sha256:${await sha256(source)}`;
+  // The identifier hashes the bare canonical manuscript, so reproduction is
+  // input-and-clock deterministic. The stored sidecar wraps that manuscript in
+  // its provenance: the effective rendering time and the build that rendered
+  // it (null when the deployment did not say), which is what a later reader
+  // needs to explain a changed or unchanged output.
+  const manuscriptJson = JSON.stringify(book, null, 2),
+    identifier = `urn:sha256:${await sha256(manuscriptJson)}`;
+  const source = JSON.stringify(
+    {
+      renderedAt: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      build: build ?? null,
+      manuscript: book,
+    },
+    null,
+    2,
+  );
   const modified = now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     zip = new JSZip();
   const file = (path: string, data: string | Uint8Array, store = false) =>

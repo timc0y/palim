@@ -36,7 +36,7 @@
     "check": "npm run typecheck && npm run check:js && npm test",
     "build": "tsx scripts/social-card.ts && npm run plugin && wrangler deploy --dry-run --outdir dist",
     "example": "tsx scripts/example.ts",
-    "deploy": "node scripts/preflight.mjs && npm run check && tsx scripts/social-card.ts && npm run plugin && wrangler deploy",
+    "deploy": "node scripts/preflight.mjs && npm run check && tsx scripts/social-card.ts && npm run plugin && wrangler deploy --var \"BUILD_REVISION:$(git rev-parse HEAD)\"",
     "deploy:pages": "node scripts/preflight.mjs && npm run check && node scripts/deploy-pages.mjs",
     "plugin": "node scripts/package-plugin.mjs",
     "format": "prettier --write .",

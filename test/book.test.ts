@@ -48,7 +48,18 @@ test('same input and clock produce byte-identical books', async () => {
     b = await buildBook(simpleBook, new Map(), time);
   assert.deepEqual(a.bytes, b.bytes);
   assert.equal(a.hash, b.hash);
-  assert.equal(JSON.parse(a.source).title, simpleBook.title);
+  assert.equal(JSON.parse(a.source).manuscript.title, simpleBook.title);
+});
+test('the source sidecar records the rendering provenance without touching the bytes', async () => {
+  const a = await buildBook(simpleBook, new Map(), time, 'test-build-revision');
+  const sidecar = JSON.parse(a.source);
+  assert.equal(sidecar.build, 'test-build-revision');
+  assert.equal(sidecar.renderedAt, time.toISOString().replace(/\.\d{3}Z$/, 'Z'));
+  assert.equal(sidecar.manuscript.title, simpleBook.title);
+  // An absent build is recorded honestly as null, and bytes stay input+clock deterministic.
+  const b = await buildBook(simpleBook, new Map(), time);
+  assert.equal(JSON.parse(b.source).build, null);
+  assert.deepEqual(a.bytes, b.bytes);
 });
 test('generated EPUB declares its cover image without a duplicate HTML cover in the spine', async () => {
   const book = await buildBook(simpleBook, new Map(), time);
@@ -431,6 +442,69 @@ test('EPUB styles inherit reader colours and generated artwork uses canonical pa
   assert.ok(diagram.includes(PALIM_PALETTE.field));
   assert.ok(diagram.includes(PALIM_PALETTE.ink));
   assert.ok(diagram.includes(PALIM_FONTS.reading));
+});
+
+test('a difficult book — long headings, wide tables, dense uncertainty plots — keeps its meaning', async () => {
+  const longHeading =
+    'A heading that runs far beyond any reasonable measure and keeps going until it tests every wrapping rule the reading system owns';
+  const wideRows = Array.from({ length: 4 }, (_, r) =>
+    Array.from({ length: 6 }, (_, c) => `r${r}c${c}`),
+  );
+  const b = await buildBook(
+    {
+      title: 'Difficult Cases',
+      language: 'en',
+      chapters: [
+        {
+          title: longHeading,
+          markdown: [
+            '![Dense uncertainty plot](figure:dense)',
+            '',
+            '![Wide table](figure:wide)',
+          ].join('\n'),
+        },
+      ],
+      figures: [
+        {
+          kind: 'plot',
+          id: 'dense',
+          alt: 'Six aligned series with uncertainty bands across twelve samples.',
+          caption: 'Dense plot.',
+          xLabels: ['Jan', 'Jun', 'Dec'],
+          series: Array.from({ length: 6 }, (_, s) => ({
+            label: `series-${s}`,
+            values: Array.from({ length: 12 }, (_, i) => s * 10 + i),
+            band: Array.from({ length: 12 }, () => 1.5),
+          })),
+          pins: [{ at: 11, note: 'End of series', series: 5 }],
+          thresholds: [{ at: 25, label: 'SLA' }],
+        },
+        {
+          kind: 'table',
+          id: 'wide',
+          alt: 'A table at the six-column boundary.',
+          caption: 'Wide table.',
+          columns: Array.from({ length: 6 }, (_, c) => ({ label: `col-${c}` })),
+          rows: wideRows.map((cells) => ({ cells })),
+        },
+      ],
+    },
+    new Map(),
+    time,
+  );
+  // Valid packaging first: the difficult content must not break the container.
+  const zip = await JSZip.loadAsync(b.bytes);
+  assert.equal(await zip.file('mimetype')!.async('text'), 'application/epub+zip');
+  const chapter = await zip.file('EPUB/chapter-1.xhtml')!.async('text');
+  // The long heading survives whole — truncated headings are lost meaning.
+  assert.ok(chapter.includes(longHeading), 'long heading survives whole');
+  // Figures are raster plates, so column survival is the renderer's SVG contract;
+  // what packaging must prove is that both boundary figures rendered and carry
+  // their textual alternatives.
+  assert.ok(zip.file('EPUB/fig-dense.png'), 'dense plot rendered');
+  assert.ok(zip.file('EPUB/fig-wide.png'), 'wide table rendered');
+  assert.ok(chapter.includes('six-column boundary'), 'table alternative survives');
+  assert.ok(chapter.includes('Six aligned series'), 'plot alternative survives');
 });
 
 test('six visual primitives, wide 90deg plates, EPUB3 footnotes and Artifacts index build cleanly', async () => {

@@ -28,7 +28,7 @@
   ],
   "triggers": { "crons": ["*/15 * * * *"] },
   "limits": { "cpu_ms": 30000 },
-  "observability": { "enabled": false },
+  "observability": { "enabled": true },
   "vars": {
     "ORIGIN": "https://palim.pages.dev",
     "SENDER": "reading@palim.timc0y.com"

@@ -403,7 +403,12 @@ export class Palim {
       invariant(object, 'MISSING_ASSET', 'A figure has expired.');
       assets.set(f.assetId, { bytes: new Uint8Array(await object.arrayBuffer()), type: a.type });
     }
-    const built = await buildParsedBook(book, assets, new Date(this.clock() * 1000));
+    const built = await buildParsedBook(
+      book,
+      assets,
+      new Date(this.clock() * 1000),
+      this.env.BUILD_REVISION,
+    );
     const id = crypto.randomUUID(),
       key = `${owner}/${id}`;
     const a: Artifact = {

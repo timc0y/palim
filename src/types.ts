@@ -1,6 +1,8 @@
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import type { EmailBinding } from './mail.js';
 export interface Env {
+  /** Git revision of the deployed build, injected at deploy time; absent locally. */
+  BUILD_REVISION?: string;
   DB: D1Database;
   BOOKS: R2Bucket;
   OAUTH_KV: KVNamespace;
