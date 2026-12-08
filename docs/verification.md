@@ -4,6 +4,12 @@ What has actually been checked, and what remains unverified.
 
 ## 8 December 2026: MCP OAuth grant expiry
 
+The follow-up browser check correction was deployed from commit `b8ef024`
+as Worker version `5e47c0ea-1e46-4576-aa29-12668d4ccb35`. All 120
+tests and formatting checks passed. After deployment the homepage and OAuth
+discovery returned 200, and the privacy page showed the updated disclosure.
+The authenticated browser check and a valid live refresh remain unverified.
+
 Worker `palim` version `62e5dc8f-940b-48d2-bdfb-ced62641c579` was
 deployed from commit `cf898e5`. The deployment completed after all 120
 tests and type checks passed. The build and formatting checks also passed.
