@@ -751,7 +751,7 @@ try:
             browser_page.goto(ORIGIN + '/authorize?' + urllib.parse.urlencode(read_only))
             expect(browser_page.locator('.consent-host')).to_have_text('localhost:3333')
             with context.expect_page() as policy_tab:
-                browser_page.get_by_role('link', name='Access lasts up to 30 days (opens in a new tab)').click()
+                browser_page.get_by_role('link', name='Access may continue until disconnected (opens in a new tab)').click()
             expect(policy_tab.value.locator('#agent-access')).to_be_in_viewport()
             assert policy_tab.value.evaluate('document.referrer') == ''
             access_terms = policy_tab.value.locator('#agent-access + dl')
