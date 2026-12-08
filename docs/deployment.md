@@ -28,6 +28,8 @@ Choose the Cloudflare rate-limiting namespace configured for this Worker so it d
 
 Better Auth owns email-code sign-in and the only browser session. It uses the existing D1 database and Cloudflare email binding; no GitHub app or third-party identity tenant is required. MCP clients still use the maintained Cloudflare OAuth server with consent and PKCE at the same public origin.
 
+New MCP OAuth grants with refresh access have no age-based expiry. Access tokens last one hour; refresh tokens rotate and grants can be revoked in Settings. Grants created before this change retain their original expiry and may require one more connection.
+
 Provision separate cryptographically random secrets with at least 32 bytes of entropy through Wrangler's secret store, never committed vars or public workflow inputs:
 
 ```sh

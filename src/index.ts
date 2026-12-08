@@ -28,7 +28,8 @@ function provider(env: Env) {
     scopesSupported: ['books:read', 'books:write', 'books:send', 'offline_access'],
     requiredScopes: ['books:read', 'books:write', 'books:send'],
     accessTokenTTL: 3600,
-    refreshTokenTTL: 30 * 86400,
+    // Explicit undefined disables the provider's default 30-day grant expiry.
+    refreshTokenTTL: undefined,
     clientIdMetadataDocumentEnabled: true,
     resourceMetadata: {
       resource: `${env.ORIGIN}/mcp`,

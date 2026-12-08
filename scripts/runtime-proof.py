@@ -291,7 +291,7 @@ try:
     page = payload.decode()
     assert 'reader@example.invalid' in page
     assert 'Switch account' in page
-    assert '30 days' in page
+    assert 'Access may continue until disconnected' in page
     handle = html.unescape(re.search(r'name="handle" value="([^"]+)"', page).group(1))
     proof = html.unescape(re.search(r'name="ownerProof" value="([^"]+)"', page).group(1))
     status, headers, payload = request('/authorize', 'POST', urllib.parse.urlencode({'handle': handle, 'ownerProof': proof, 'decision': 'allow'}).encode(), 'application/x-www-form-urlencoded')
