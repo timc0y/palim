@@ -2,7 +2,21 @@
 
 What has actually been checked, and what remains unverified.
 
-## Latest deployment
+## 8 December 2026: MCP OAuth grant expiry
+
+Worker `palim` version `62e5dc8f-940b-48d2-bdfb-ced62641c579` was
+deployed from commit `cf898e5`. The deployment completed after all 120
+tests and type checks passed. The build and formatting checks also passed.
+The Pages front door was unchanged.
+
+After deployment, the public homepage and OAuth discovery returned 200, and
+the privacy page showed the updated access disclosure. An invalid refresh
+request to the live token endpoint returned 401 `invalid_client`; this
+checks rejection, not the lifetime of a valid grant. A newly issued grant and
+its refresh response have not been exercised live. Existing grants retain
+their original expiry. No email was sent for verification.
+
+## Previous deployment
 
 On 1 December 2026 in the evening UTC the correctness handoff implementation was
 deployed to https://palim.pages.dev from `main` (head `03b9b5d`, four commits on
