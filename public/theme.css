@@ -14,18 +14,22 @@
   src: url('/fonts/IBMPlexMono-Latin-500.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'Allo';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/IBMPlexSans-Latin-400.woff2') format('woff2');
+  src: url('/fonts/Allo-Friendly-Extended.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF;
 }
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'Allo';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/IBMPlexSans-Latin-600.woff2') format('woff2');
+  src: url('/fonts/Allo-Friendly-Latin.woff2') format('woff2');
+  unicode-range:
+    U+0020-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+    U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'IBM Plex Serif';
@@ -62,96 +66,95 @@
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
 :root {
-  --paper: #efede5;
-  --ink: #1a1a18;
-  --ink-soft: #4e4d47;
-  --muted: #5c5a53;
-  --screen: #d8d8d2;
-  --accent: #1a1a18;
-  --accent-edge: #111210;
-  --surface: #f7f5ee;
-  --inset: #e9e6dc;
-  --line: #d3cfc4;
-  --control-line: #7a766c;
-  --field: #fffdf7;
-  --night: #151514;
+  --paper: #f6f6f3;
+  --ink: #141413;
+  --ink-soft: #4c4b46;
+  --muted: #6f6e69;
+  --screen: #eaeae6;
+  --accent: #141413;
+  --accent-edge: #0d0d0c;
+  --surface: #ffffff;
+  --inset: #f9f9f8;
+  --subtle: #f2f2ef;
+  --line: #eaeae6;
+  --control-line: #d4d4ce;
+  --control-line-strong: #9e9d97;
+  --field: #ffffff;
+  --night: #141413;
   --night-line: #2a2a27;
-  --clay: #d4694a;
-  --clay-hover: #df7759;
-  --clay-press: #c25a3d;
-  --clay-edge: #b9502f;
-  --action-on-clay: #1a1a18;
-  --action-radius: 0.5rem;
+  --mist: linear-gradient(112deg, #e2ebf4 0%, #eef1f5 38%, #f6f2eb 72%, #efe6da 100%);
+  --mist-hero: radial-gradient(115% 74% at 50% 0%, #e2ebf4 0%, #f3f0ea 45%, #ffffff 88%);
+  --primary: #141413;
+  --primary-hover: #2b2b28;
+  --primary-press: #0a0a09;
+  --primary-edge: #141413;
+  --action-on-primary: #ffffff;
+  --action-radius: 999px;
   --action-font: 600 0.875rem/1.2 var(--ui);
-  --quiet-fill: #fffdf7;
-  --quiet-edge: #c9c4b6;
-  --quiet-edge-strong: #7a766c;
+  --quiet-fill: #ffffff;
+  --quiet-edge: #d4d4ce;
+  --quiet-edge-strong: #9e9d97;
   --quiet-ink: var(--ink);
-  --quiet-hover: #ffffff;
-  --quiet-press: #ece8dd;
+  --quiet-hover: #f9f9f8;
+  --quiet-press: #f2f2ef;
   --ghost-ink: var(--ink);
   --ghost-ink-strong: var(--ink);
-  --ghost-hover: #ece8dd;
-  --ghost-press: #dcd8cc;
+  --ghost-hover: #f2f2ef;
+  --ghost-press: #e8e8e3;
   --danger-ink: #8f331d;
-  --danger-tint: #f4e2da;
+  --danger-tint: #f8ece9;
   --focus: var(--accent);
-  --link-line: var(--control-line);
+  --link-line: var(--control-line-strong);
   --link-offset: 0.22em;
-  --dialog-shadow: 0 12px 30px -8px rgb(0 0 0 / 24%);
+  --dialog-shadow: 0 18px 42px -16px rgb(20 20 19 / 22%);
   --danger: #8f331d;
-  --success: #242521;
-  --warn-bg: #dcd8cc;
+  --success: #141413;
+  --warn-bg: #f5f2e8;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ui: 'Allo', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --editorial: 'IBM Plex Serif', Georgia, serif;
-  --reading: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --reading: 'Manrope', 'Allo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --target: 44px;
-  --page-width: 65rem;
+  --page-width: 66rem;
   --page-inset: clamp(0.625rem, 2.5vw, 1.75rem);
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2.5rem;
   --space-5: 4rem;
-  --radius-chip: 0.25rem;
+  --radius-chip: 999px;
   --radius-control: 0.5rem;
-  --radius-panel: 0.5rem;
+  --radius-panel: 0.875rem;
   --radius-pill: 999px;
   color-scheme: light;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--reading);
+  font-family: var(--ui);
+  font-optical-sizing: auto;
   font-synthesis: none;
 }
 
-/* One action family. Primary (the single clay action in a view), secondary (outlined) and
-   ghost (text) are the same control at three weights: they share type, height, radius, focus
-   ring and a one-pixel press. Only fill and edge differ. Dark surfaces restate the --quiet-*
-   and --ghost-* tokens and nothing else. */
-/* The lockup: the boat and lowercase palim, the same everywhere. The boat is one and a half
-   ems wide and lifted so its keel rests on the word's baseline. */
+/* Brand lockup: monochrome stacked-folio mark beside clean sans Palim wordmark. */
 .wordmark,
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.42em;
+  gap: 0.5rem;
   min-height: var(--target);
-  color: inherit;
-  font: 600 1.3rem/1 var(--editorial);
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font: 600 1.0625rem/1 var(--ui);
+  letter-spacing: -0.025em;
   text-decoration: none;
 }
 :is(.wordmark, .brand) img {
-  width: 1.5em;
+  display: block;
+  width: 1.125rem;
   height: auto;
-  image-rendering: pixelated;
-  translate: 0 -0.15em;
+  flex: none;
 }
 
-/* Small typographic defaults shared by every surface: headings break evenly, sentences avoid
-   a stranded last word, and anything that counts or dates keeps its digits in fixed columns. */
 :where(h1, h2, h3) {
   text-wrap: balance;
 }
@@ -162,15 +165,14 @@
   font-variant-numeric: tabular-nums;
 }
 :where(input, textarea) {
-  caret-color: var(--clay-press);
+  caret-color: var(--ink);
 }
 ::selection {
-  background: color-mix(in srgb, var(--clay) 32%, transparent);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
   color: inherit;
 }
 
-/* One focus ring everywhere: two pixels of the surface's ink, two pixels out, following the
-   control's own corners. It is separate from hover, selection and the current-tab bar. */
+/* One focus ring everywhere: two pixels of ink set two pixels out, following control corners. */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -190,11 +192,11 @@ a.icon-action,
   gap: 0.5rem;
   min-width: var(--target);
   min-height: var(--target);
-  padding: 0.625rem 1.125rem;
+  padding: 0.625rem 1.25rem;
   border: 1px solid transparent;
   border-radius: var(--action-radius);
   font: var(--action-font);
-  letter-spacing: 0;
+  letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
@@ -202,7 +204,7 @@ a.icon-action,
   transition:
     background-color 120ms ease,
     border-color 120ms ease,
-    box-shadow 120ms ease;
+    color 120ms ease;
 }
 :where(button, a.button, .cta-primary, .cta-secondary):not(:disabled):active {
   translate: 0 1px;
@@ -212,22 +214,18 @@ a.icon-action,
 button,
 a.button,
 .cta-primary {
-  border-color: var(--clay-edge);
-  background: var(--clay)
-    linear-gradient(180deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 0%) 55%, rgb(0 0 0 / 6%));
-  color: var(--action-on-clay);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 30%),
-    0 1px 0 rgb(0 0 0 / 14%),
-    0 3px 6px -2px rgb(80 30 15 / 30%);
+  border-color: var(--primary-edge);
+  background: var(--primary);
+  color: var(--action-on-primary);
+  box-shadow: none;
 }
 :where(button, a.button, .cta-primary):not(:disabled):hover {
-  background-color: var(--clay-hover);
-  color: var(--action-on-clay);
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--action-on-primary);
 }
 :where(button, a.button, .cta-primary):not(:disabled):active {
-  background-color: var(--clay-press);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 25%);
+  background: var(--primary-press);
 }
 
 /* Secondary */
@@ -238,9 +236,7 @@ a.button.secondary,
   border-color: var(--quiet-edge);
   background: var(--quiet-fill);
   color: var(--quiet-ink);
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 5%),
-    0 1px 2px rgb(0 0 0 / 6%);
+  box-shadow: none;
 }
 :where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):hover {
   border-color: var(--quiet-edge-strong);
@@ -249,7 +245,6 @@ a.button.secondary,
 }
 :where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):active {
   background: var(--quiet-press);
-  box-shadow: none;
 }
 
 /* Ghost */
@@ -257,7 +252,7 @@ a.button.secondary,
 a.icon-action,
 .connect__guide,
 .footer-links a {
-  padding: 0.5rem 0.625rem;
+  padding: 0.5rem 0.75rem;
   border-color: transparent;
   background: transparent;
   color: var(--ghost-ink);
@@ -271,19 +266,14 @@ a.icon-action,
 }
 :where(.plain-button, a.icon-action, .connect__guide, .footer-links a):not(:disabled):active {
   background: var(--ghost-press);
-  box-shadow: none;
   translate: none;
 }
-.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):hover {
-  background: var(--danger-tint);
-  color: var(--danger-ink);
-}
+.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):hover,
 .plain-button:is(.token-revoke, .delete-trigger):not(:disabled):active {
   background: var(--danger-tint);
   color: var(--danger-ink);
 }
-/* Icon actions: a ghost drawn as a glyph. The words stay as its accessible name and tooltip.
-   Used where the glyph is conventional (close, delete, download, details) and space is tight. */
+
 :is(a, button).icon-action.icon-action {
   width: var(--target);
   padding: 0;
@@ -294,8 +284,8 @@ a.icon-action,
 .opens-new::after {
   content: '';
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.15rem;
+  height: 1.15rem;
   background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
@@ -312,13 +302,12 @@ a.icon-action,
 [data-icon='info'] {
   --icon: url('/icons/ui-info.svg');
 }
-/* A link that opens another tab says so with a small arrow after its label. */
 .opens-new::after {
   --icon: url('/icons/ui-arrow.svg');
   width: 0.75rem;
   height: 0.75rem;
   margin-inline-start: 0.25rem;
-  opacity: 0.65;
+  opacity: 0.6;
 }
 @media (prefers-reduced-motion: reduce) {
   button,
@@ -329,6 +318,7 @@ a.icon-action,
     transition: none;
   }
 }
+
 button[data-result='copied'],
 button[data-result='copied']:hover {
   border-color: var(--accent-edge);
@@ -339,7 +329,7 @@ button[data-result='copied']:hover {
 button[data-result='selected'],
 button[data-result='selected']:hover {
   border-color: var(--ink);
-  background: var(--inset);
+  background: var(--subtle);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
   text-decoration: none;
@@ -347,14 +337,11 @@ button[data-result='selected']:hover {
 button[aria-busy='true'] {
   cursor: wait;
 }
-/* In this product a disabled control is always a waiting one: it sits flat and dimmed. */
 button:disabled {
   cursor: wait;
   opacity: 0.55;
   box-shadow: none;
 }
-/* The control that started the work shows it. A worded button changes its label; an icon turns
-   into a small ring that spins, or holds still when motion is reduced. */
 .icon-action[data-busy]::before {
   width: 1rem;
   height: 1rem;
@@ -376,15 +363,13 @@ button:disabled {
   }
 }
 
-/* Nothing folds away behind a plus sign. The single exception is the personal token, because a
-   secret should stay hidden until asked for; its trigger is a labelled row ending in a button. */
 .token-disclosure > summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: var(--target);
-  color: var(--ink-soft);
-  font: 600 0.8125rem/1.4 var(--ui);
+  color: var(--ink);
+  font: 600 0.875rem/1.4 var(--ui);
   list-style: none;
   cursor: pointer;
 }
@@ -394,15 +379,12 @@ button:disabled {
 .token-disclosure > summary::after {
   content: 'Manage' / '';
   margin-inline-start: auto;
-  padding: 0.5rem 0.875rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--quiet-edge);
   border-radius: var(--action-radius);
   background: var(--quiet-fill);
   color: var(--quiet-ink);
   font: var(--action-font);
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 5%),
-    0 1px 2px rgb(0 0 0 / 6%);
 }
 .token-disclosure > summary:hover::after {
   border-color: var(--quiet-edge-strong);
@@ -412,7 +394,7 @@ button:disabled {
   content: 'Done' / '';
 }
 
-/* Shared inline text-link treatment across prose, help text, and utility lists. */
+/* Shared inline text-link treatment */
 :where(p, li, dd, .field-help, .prose, .consent, .connect__links, .settings-links)
   a:not(.button, .wordmark) {
   color: var(--ink);
@@ -428,52 +410,51 @@ button:disabled {
   text-decoration-thickness: 1.5px;
 }
 
-/* Shared grayscale tag, status, and machine-chip system. */
+/* Calm monochrome status pills */
 :where(.artifact-status, .token-badge, .default-address, .file-tag) {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding: 0.125rem 0.45rem;
+  padding: 0.2rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-chip);
-  background: var(--paper);
+  background: var(--subtle);
   color: var(--ink-soft);
-  font: 500 0.75rem/1.35 var(--mono);
+  font: 500 0.75rem/1.25 var(--ui);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
   vertical-align: middle;
 }
 :where(.artifact-status, .token-badge)[data-state='submitting'],
 :where(.artifact-status, .token-badge)[data-state='unknown'] {
   border-style: dashed;
-  border-color: var(--control-line);
-  background: var(--inset);
-  color: var(--ink);
+  border-color: var(--control-line-strong);
+  background: var(--surface);
+  color: var(--muted);
 }
 :where(.artifact-status, .token-badge)[data-state='submitted'],
 :where(.artifact-status, .token-badge)[data-state='active'],
 .default-address {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
+  border-color: #e1e1dc;
+  background: var(--subtle);
+  color: var(--ink);
 }
 :where(.artifact-status)[data-state='rejected'] {
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
   background: var(--danger-tint);
   color: var(--danger);
   font-weight: 600;
 }
 .file-tag--warn {
-  border-color: var(--ink);
+  border-color: #e2d7bc;
   background: var(--warn-bg);
-  color: var(--danger);
+  color: #6b5324;
   font-weight: 600;
 }
 .consent-host {
   display: inline-block;
-  padding: 0.125rem 0.45rem;
+  padding: 0.15rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-chip);
+  border-radius: 0.375rem;
   background: var(--inset);
   color: var(--ink);
   font: 500 0.875rem/1.4 var(--mono);

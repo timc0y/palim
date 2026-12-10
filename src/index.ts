@@ -40,27 +40,41 @@ function provider(env: Env) {
 }
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    let hsts = false;
     try {
       const url = new URL(request.url);
+      hsts =
+        url.protocol === 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1';
       // Canonical origin prevents Host-header manipulation of OAuth metadata and redirects.
       if (url.origin !== env.ORIGIN)
         throw new PalimError('ORIGIN', 'Use this deployment’s canonical Palim address.', 400);
       const bearer = /^Bearer (palim_[^ ]*)$/i.exec(request.headers.get('Authorization') || '');
       if (url.pathname === '/mcp' && bearer) {
+        const outcome = await env.AUTH_RATE_LIMIT.limit({
+          key: `mcp-token:${request.headers.get('CF-Connecting-IP') ?? 'unidentified'}`,
+        });
+        if (!outcome.success)
+          throw new PalimError(
+            'AUTH_RATE_LIMIT',
+            'Too many authentication requests. Try again after a minute.',
+            429,
+          );
         const owner = await tokenOwner(bearer[1]!, env);
         if (!owner)
           return secureHeaders(
             json({ code: 'UNAUTHORISED', message: 'Invalid or revoked personal MCP token.' }, 401),
+            hsts,
           );
         return secureHeaders(
           await mcpFetch(request, env, owner, ['books:read', 'books:write', 'books:send']),
+          hsts,
         );
       }
       const bounded = await guardAuthentication(request, env.AUTH_RATE_LIMIT);
-      return secureHeaders(await provider(env).fetch(bounded, env, ctx));
+      return secureHeaders(await provider(env).fetch(bounded, env, ctx), hsts);
     } catch (error) {
       const e = publicError(error);
-      return secureHeaders(json({ code: e.code, message: e.message }, e.status));
+      return secureHeaders(json({ code: e.code, message: e.message }, e.status), hsts);
     }
   },
   async scheduled(_event: ScheduledController, env: Env) {

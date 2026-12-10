@@ -15,9 +15,10 @@ import { rasterize } from './raster.js';
 import { BOOK_CSS, PREVIEW_CSS } from './book-styles.js';
 
 function dataUrl(type: string, bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `data:${type};base64,${btoa(binary)}`;
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += 8192)
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+  return `data:${type};base64,${btoa(chunks.join(''))}`;
 }
 
 export interface BuiltBook {

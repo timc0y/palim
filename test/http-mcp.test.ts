@@ -383,6 +383,8 @@ test('public reading fonts allow anonymous loading in sandboxed book previews', 
     } as unknown as Fetcher,
   };
   for (const name of [
+    'Allo-Friendly-Latin.woff2',
+    'Allo-Friendly-Extended.woff2',
     'Manrope-Latin.woff2',
     'Manrope-Extended.woff2',
     'IBMPlexMono-Latin-400.woff2',

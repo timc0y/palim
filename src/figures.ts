@@ -684,18 +684,18 @@ export function renderFigure(figure: Figure, assets: ReadonlyMap<string, Asset>)
         const labelTop = y;
         for (const line of wrap(point.label)) {
           marks.push(
-            `<text x="24" y="${y}" font-weight="800" fill="${PALIM_PALETTE.ink}">${e(line)}</text>`,
+            `<text x="24" y="${y}" font-weight="600" fill="${PALIM_PALETTE.ink}">${e(line)}</text>`,
           );
           y += 34;
         }
         const exact = String(point.value);
         const displayed = exact.length <= 12 ? exact : `≈ ${point.value.toPrecision(4)}`;
         const width = Math.round((point.value / max) * 340);
-        const barY = y + 6;
+        const barY = y + 4;
         marks.push(
-          `<text x="420" y="${labelTop}" text-anchor="start" font-weight="600" fill="${PALIM_PALETTE.muted}">${e(displayed)}</text><rect x="24" y="${barY}" width="340" height="22" fill="${PALIM_PALETTE.inset}"/><rect x="24" y="${barY}" width="${width}" height="22" fill="${PALIM_PALETTE.ink}"><title>${e(point.label)}: ${e(exact)} ${e(figure.unit)}</title></rect>`,
+          `<text x="420" y="${labelTop}" text-anchor="start" font-weight="500" fill="${PALIM_PALETTE.muted}">${e(displayed)}</text><rect x="24" y="${barY}" width="340" height="16" rx="4" fill="${PALIM_PALETTE.inset}"/><rect x="24" y="${barY}" width="${width}" height="16" rx="4" fill="${PALIM_PALETTE.ink}"><title>${e(point.label)}: ${e(exact)} ${e(figure.unit)}</title></rect>`,
         );
-        y = barY + 62;
+        y = barY + 56;
       }
       svg = `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="${y}" viewBox="0 0 560 ${y}" font-family="${e(PALIM_FONTS.reading)}" font-size="30"><rect width="560" height="${y}" fill="${PALIM_PALETTE.field}"/>${marks.join('')}</svg>`;
     } else {
@@ -734,85 +734,26 @@ export function renderFigure(figure: Figure, assets: ReadonlyMap<string, Asset>)
   };
 }
 
-// The same title always draws the same tide, so a cover is reproducible from its manuscript.
-function seededRandom(text: string): () => number {
-  let state = 2166136261;
-  for (const character of text) state = Math.imul(state ^ character.codePointAt(0)!, 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// The Palim mark: two offset monochrome folio planes on a 20 by 22 grid.
+// This is the sole drawing; favicon, lockup, share card, plugin tile and cover mark all derive from it.
+type MarkPart = 'front' | 'back';
+export const PALIM_MARK_GRID = { columns: 20, rows: 22 } as const;
 
-// One-bit dashes on the text column grid: pure ink on paper survives e-ink without dithering.
-function coverTide(random: () => number, top: number, bottom: number): string {
-  const cell = 12;
-  const rows = Math.floor((bottom - top) / (cell * 2));
-  if (rows < 3) return '';
-  const centre = 0.25 + random() * 0.5;
-  const spread = 0.18 + random() * 0.22;
-  const peak = 0.5 + random() * 0.35;
-  const run = 3 + Math.floor(random() * 5);
-  let path = '';
-  for (let row = 0; row < rows; row++) {
-    const density = 0.03 + peak * Math.exp(-((((row + 0.5) / rows - centre) / spread) ** 2));
-    for (let column = 0; column + run <= 84; column += run)
-      if (random() < density)
-        path += `M${96 + column * cell} ${top + row * cell * 2}h${(run - 1) * cell}v${cell}h-${(run - 1) * cell}z`;
-  }
-  return path;
-}
-
-// The mark: an open book carried in a boat, on a 16 by 10 grid. This is the only drawing of it.
-// The favicon, wordmark lockup, share image and cover mark are all produced from these rows,
-// so they cannot drift apart. Each row is [row, first column, last column, part].
-type BoatPart = 'press' | 'pressShade';
-// The press device: a pilcrow, the typesetter's paragraph mark — the invisible craft of the
-// edition. Two stems, a cap across their tops, the bowl closing into the left stem.
-const BOAT_ROWS: ReadonlyArray<readonly [number, number, number, BoatPart]> = [
-  [0, 5, 12, 'press'],
-  [1, 4, 12, 'press'],
-  [2, 3, 6, 'press'],
-  [2, 9, 10, 'press'],
-  [3, 3, 6, 'press'],
-  [3, 9, 10, 'press'],
-  [4, 4, 6, 'press'],
-  [4, 9, 10, 'press'],
-  [5, 5, 6, 'pressShade'],
-  [5, 9, 10, 'press'],
-  [6, 5, 6, 'pressShade'],
-  [6, 9, 10, 'press'],
-  [7, 5, 6, 'pressShade'],
-  [7, 9, 10, 'press'],
-  [8, 5, 6, 'pressShade'],
-  [8, 9, 10, 'press'],
-  [9, 5, 6, 'pressShade'],
-  [9, 9, 10, 'press'],
-];
-export const BOAT_GRID = { columns: 16, rows: 10 } as const;
-
-export type BoatPalette = Readonly<Record<BoatPart, string>>;
-// Rubrication red with a deeper shade in the stem shadow — the scribe's second ink.
-export const BOAT_COLOUR: BoatPalette = {
-  press: '#b3432b',
-  pressShade: '#8f331d',
+export type MarkPalette = Readonly<Record<MarkPart, string>>;
+export const PALIM_MARK_COLOUR: MarkPalette = {
+  front: '#141413',
+  back: '#141413',
 };
-// Two tones only, so the device prints inside an edition without colour.
-const BOAT_INK: BoatPalette = {
-  press: PALIM_PALETTE.ink,
-  pressShade: PALIM_PALETTE.muted,
+const PALIM_MARK_INK: MarkPalette = {
+  front: PALIM_PALETTE.ink,
+  back: PALIM_PALETTE.ink,
 };
 
-export function boatMark(x: number, y: number, cell: number, palette: BoatPalette): string {
-  return BOAT_ROWS.map(
-    ([row, first, last, part]) =>
-      `<rect x="${x + first * cell}" y="${y + row * cell}" width="${(last - first + 1) * cell}" height="${cell}" fill="${palette[part]}"/>`,
-  ).join('');
+export function palimMark(x: number, y: number, scale: number, palette: MarkPalette): string {
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M8.6 1.6c0-.9.9-1.5 1.7-1.1l6.4 2.7c.6.3 1 .9 1 1.6v12.1c0 .9-.9 1.5-1.7 1.1l-2.3-1V7.6c0-1.4-.8-2.6-2.1-3.1L8.6 3.2V1.6Z" fill="${palette.back}"/><path d="M2.2 5.4c0-.9.9-1.5 1.7-1.1l6.4 2.7c.6.3 1 .9 1 1.6v11.8c0 .9-.9 1.5-1.7 1.1l-6.4-2.7c-.6-.3-1-.9-1-1.6V5.4Z" fill="${palette.front}"/></g>`;
 }
 
-const coverBoat = (x: number, y: number, cell: number) => boatMark(x, y, cell, BOAT_INK);
+const coverMark = (x: number, y: number, scale: number) => palimMark(x, y, scale, PALIM_MARK_INK);
 
 // Characters the fonts embedded in src/reading-fonts.ts can draw (their combined cmaps).
 // The rasterizer silently skips anything else, so the caller warns instead of shipping a
@@ -851,39 +792,40 @@ export function coverSvg(
     return lines;
   };
   const titleLines = wrap(title, 12);
-  const subtitleLines = subtitle ? wrap(subtitle, 38) : [];
+  const subtitleLines = subtitle ? wrap(subtitle, 36) : [];
   const authorLines = creator ? wrap(creator, 42) : [];
   const longestTitle = Math.max(...titleLines.map((line) => Array.from(line).length));
-  const titleSize = Math.min(104, 1008 / longestTitle, 480 / (titleLines.length * 1.08));
-  const titleStep = titleSize * 1.08;
+  const titleSize = Math.min(104, 1008 / longestTitle, 480 / (titleLines.length * 1.1));
+  const titleStep = titleSize * 1.1;
   const longestSubtitle = Math.max(1, ...subtitleLines.map((line) => Array.from(line).length));
   const subtitleSize = subtitleLines.length
-    ? Math.min(32, 1008 / longestSubtitle, 380 / (subtitleLines.length * 1.45))
+    ? Math.min(34, 1008 / longestSubtitle, 380 / (subtitleLines.length * 1.48))
     : 0;
-  const subtitleStep = subtitleSize * 1.45;
-  const titleFirst = 340;
+  const subtitleStep = subtitleSize * 1.48;
+  const titleFirst = 336;
   const titleBottom = titleFirst + (titleLines.length - 1) * titleStep;
-  const subtitleFirst = titleBottom + Math.max(54, titleSize * 0.6) + subtitleSize;
+  const subtitleFirst = titleBottom + Math.max(54, titleSize * 0.58) + subtitleSize;
   const contentBottom = subtitleLines.length
     ? subtitleFirst + (subtitleLines.length - 1) * subtitleStep
     : titleBottom;
   const authorSize = Math.min(
-    24,
+    26,
     1008 / Math.max(1, ...authorLines.map((line) => Array.from(line).length)),
   );
-  const authorStep = authorSize * 1.35;
-  const authorFirst = 1468 - Math.max(0, authorLines.length - 1) * authorStep;
-  const tracking = titleSize * 0.02;
-  const markY = authorLines.length ? Math.min(1260, authorFirst - 150) : 1320;
-  const showMark = markY > contentBottom + 80;
-  const mark = showMark ? coverBoat(96, markY, 9) : '';
-  const random = seededRandom(title);
-  const lowerEnd = showMark
-    ? markY - 84
-    : authorLines.length
-      ? authorFirst - authorStep * authorLines.length - 84
-      : 1504;
-  const tide = coverTide(random, 96, 228) + coverTide(random, contentBottom + 108, lowerEnd);
+  const authorStep = authorSize * 1.38;
+  const authorFirst = 1456 - Math.max(0, authorLines.length - 1) * authorStep;
+  const tracking = titleSize * 0.022;
+  const footerRuleY = authorLines.length ? Math.min(1364, authorFirst - 88) : 1364;
+  const showFooterRule = footerRuleY > contentBottom + 96;
+  const markScale = 3.2;
+  const markX = 1104 - Math.round(PALIM_MARK_GRID.columns * markScale);
+  const markY = 1408;
+  const showMark = showFooterRule && markY > contentBottom + 80;
+  const footerRule = showFooterRule
+    ? `<line x1="96" y1="${footerRuleY}" x2="1104" y2="${footerRuleY}" stroke="${PALIM_PALETTE.line}" stroke-width="2"/>`
+    : '';
+  const mark = showMark ? coverMark(markX, markY, markScale) : '';
+  const topRule = `<rect x="96" y="128" width="96" height="4" fill="${PALIM_PALETTE.ink}"/>`;
   const display = e(PALIM_FONTS.display);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><rect width="1200" height="1600" fill="${PALIM_PALETTE.coverPaper}"/><path d="${tide}" fill="${PALIM_PALETTE.ink}"/>${titleLines.map((line, i) => `<text x="96" y="${titleFirst + i * titleStep}" font-family="${display}" font-weight="400" font-size="${titleSize}" letter-spacing="-${tracking}" fill="${PALIM_PALETTE.ink}">${e(line)}</text>`).join('')}${subtitleLines.map((line, i) => `<text x="96" y="${subtitleFirst + i * subtitleStep}" font-family="${e(PALIM_FONTS.reading)}" font-weight="400" font-size="${subtitleSize}" fill="${PALIM_PALETTE.inkSoft}">${e(line)}</text>`).join('')}${mark}${authorLines.map((line, i) => `<text x="96" y="${authorFirst + i * authorStep}" font-family="${e(PALIM_FONTS.reading)}" font-weight="500" font-size="${authorSize}" fill="${PALIM_PALETTE.inkSoft}">${e(line)}</text>`).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><rect width="1200" height="1600" fill="${PALIM_PALETTE.coverPaper}"/>${topRule}${titleLines.map((line, i) => `<text x="96" y="${titleFirst + i * titleStep}" font-family="${display}" font-weight="400" font-size="${titleSize}" letter-spacing="-${tracking}" fill="${PALIM_PALETTE.ink}">${e(line)}</text>`).join('')}${subtitleLines.map((line, i) => `<text x="96" y="${subtitleFirst + i * subtitleStep}" font-family="${e(PALIM_FONTS.reading)}" font-weight="400" font-size="${subtitleSize}" fill="${PALIM_PALETTE.inkSoft}">${e(line)}</text>`).join('')}${footerRule}${mark}${authorLines.map((line, i) => `<text x="96" y="${authorFirst + i * authorStep}" font-family="${e(PALIM_FONTS.reading)}" font-weight="500" font-size="${authorSize}" fill="${PALIM_PALETTE.inkSoft}">${e(line)}</text>`).join('')}</svg>`;
 }

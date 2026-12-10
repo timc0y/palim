@@ -2,15 +2,12 @@
 @import url('/theme.css');
 
 :root {
-  /* The book spread and the clay text accents are paper values; they were never night. */
-  --clay-text: #b3432b;
-  --clay-border: rgb(179 67 43 / 38%);
-  --book-cover: #efede5;
-  --book-page: #f7f5ee;
-  --book-ink: #1a1a18;
-  --book-soft: #4e4d47;
-  --book-muted: #6c6a62;
-  --book-line: #ddd9cf;
+  --book-cover: #faf9f5;
+  --book-page: #fdfdfb;
+  --book-ink: #141413;
+  --book-soft: #3a3935;
+  --book-muted: #6f6e69;
+  --book-line: #eaeae6;
 }
 
 * {
@@ -19,9 +16,11 @@
 
 html {
   min-height: 100%;
-  background: var(--paper);
+  background: var(--surface);
   color-scheme: light;
   scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -29,11 +28,14 @@ body {
   min-height: 100svh;
   margin: 0;
   overflow-x: clip;
-  background: var(--paper);
+  background: var(--surface);
+  background-image: var(--mist-hero);
+  background-repeat: no-repeat;
+  background-size: 100% 40rem;
   color: var(--ink);
   font-family: var(--ui);
+  font-optical-sizing: auto;
   font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
 }
 
 main:focus,
@@ -52,9 +54,9 @@ a {
   left: 1rem;
   z-index: 20;
   padding: 0.75rem 1rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--ink);
-  color: var(--paper);
+  color: var(--surface);
   font: 600 0.875rem/1 var(--ui);
   text-decoration: none;
   transform: translateY(-220%);
@@ -79,10 +81,10 @@ a {
 .page-shell {
   position: relative;
   z-index: 1;
-  width: min(74rem, 100%);
+  width: min(68rem, 100%);
   min-height: 100svh;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem;
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 2.5rem;
   display: flex;
   flex-direction: column;
 }
@@ -94,7 +96,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
-  padding: 1.35rem 0 1rem;
+  padding: 1.25rem 0 0.75rem;
 }
 
 .top-nav {
@@ -102,21 +104,17 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1.4rem;
-  font: 400 0.875rem/1 var(--mono);
-  color: var(--ink);
+  font: 400 0.875rem/1 var(--ui);
+  color: var(--ink-soft);
 }
 
 .top-nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 0.35em;
-}
-
-.top-nav a {
-  border-radius: 0.25rem;
+  border-radius: 0.375rem;
+  text-decoration: none;
+  transition: color 120ms ease;
 }
 
 .top-nav a:hover,
@@ -126,63 +124,77 @@ a {
 
 /* Hero */
 .home {
-  width: min(47.5rem, 100%);
+  width: min(50rem, 100%);
   margin: 0 auto;
   flex: 1;
 }
 
 .hero {
   text-align: center;
-  padding: clamp(2.75rem, 8vh, 5.25rem) 0 clamp(2.25rem, 5vh, 3.25rem);
+  padding: clamp(2.5rem, 7vh, 4.75rem) 0 clamp(2rem, 4.5vh, 3rem);
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 1.25rem;
+  padding: 0.32rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: 400 0.8125rem/1.2 var(--ui);
 }
 
 .hero h1 {
-  margin: 0;
-  font: 400 clamp(2.15rem, 6vw, 4.1rem) / 1.08 var(--editorial);
-  letter-spacing: -0.03em;
+  margin: 0 auto;
+  max-width: 14ch;
+  font: 600 clamp(2.25rem, 5.5vw, 3.65rem) / 1.04 var(--ui);
+  letter-spacing: -0.038em;
   color: var(--ink);
   text-wrap: balance;
 }
 
 .hero-lead {
-  max-width: 34rem;
-  margin: 1.15rem auto 0;
-  font: 400 clamp(0.95rem, 2vw, 1.08rem) / 1.65 var(--ui);
-  color: var(--ink-soft);
+  max-width: 33rem;
+  margin: 1rem auto 0;
+  font: 400 clamp(0.95rem, 1.9vw, 1.0625rem) / 1.6 var(--ui);
+  color: var(--muted);
   text-wrap: balance;
 }
 
 .hero-actions {
-  margin-top: 1.85rem;
+  margin-top: 2rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.85rem 1.65rem;
+  gap: 0.75rem 1rem;
 }
 
-/* Showcase: prompt trace + physical book spread */
+/* Showcase: calm stone container holding prompt trace + open book spread */
 .showcase {
+  padding: clamp(0.875rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--inset);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 1rem;
 }
 
 .trace-card {
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 0.55rem;
-  background: var(--field);
+  border-radius: 0.75rem;
+  background: var(--surface);
   overflow: hidden;
 }
 
 .trace-prompt {
   margin: 0;
-  padding: 0.95rem 1.25rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.65rem;
-  font: 400 0.92rem/1.5 var(--ui);
+  padding: 1rem 1.25rem;
+  font: 400 0.9375rem/1.55 var(--ui);
   color: var(--ink);
 }
 
@@ -190,88 +202,93 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem 0.75rem;
-  padding: 0.65rem 1.25rem;
+  padding: 0.75rem 1.25rem;
   border-top: 1px solid var(--line);
+  background: var(--inset);
   font: 500 0.8rem/1.2 var(--mono);
-  color: var(--clay-text);
+  color: var(--ink);
 }
 
-/* The two calls are one crossing, joined by a dotted route. */
+.trace-tool {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+
 .trace-route {
   flex: 1;
-  min-width: 3rem;
-  min-height: 0.5rem;
-  background: radial-gradient(circle, var(--control-line) 1px, transparent 1.5px) left center /
-    0.5rem 0.5rem repeat-x;
-}
-
-.trace-stem {
-  width: 0.5rem;
-  height: 1.75rem;
-  background: radial-gradient(circle, var(--control-line) 1px, transparent 1.5px) center top /
-    0.5rem 0.5rem repeat-y;
+  min-width: 2rem;
+  height: 1px;
+  background: var(--control-line);
 }
 
 .book-frame {
   width: 100%;
   margin: 0;
-  padding: 0.45rem;
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  background: var(--inset);
-  box-shadow:
-    0 2px 6px rgb(26 26 24 / 8%),
-    0 18px 44px rgb(26 26 24 / 12%);
+  border-radius: 0.75rem;
+  background: var(--book-page);
+  overflow: hidden;
+  box-shadow: 0 12px 32px -18px rgb(20 20 19 / 16%);
 }
 
 .book-spread {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: 0.35rem;
-  overflow: hidden;
   color: var(--book-ink);
 }
 
 .book-page {
   min-width: 0;
-  padding: clamp(1.35rem, 3.2vw, 2.35rem);
+  padding: clamp(1.35rem, 3vw, 2.25rem);
   display: flex;
   flex-direction: column;
 }
 
 .book-page--cover {
-  background: linear-gradient(90deg, var(--book-cover) 86%, #dfddd4 100%);
-  border-right: 1px solid rgb(0 0 0 / 8%);
-  justify-content: space-between;
-  gap: 2rem;
+  padding: 0;
+  background: var(--book-cover);
+  border-right: 1px solid var(--book-line);
+}
+
+.book-cover-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .book-page--chapter {
-  background: linear-gradient(90deg, #eae7de 0%, var(--book-page) 8%);
+  background: var(--book-page);
   gap: 0.75rem;
+}
+
+.book-chapter-kicker {
+  margin: 0;
+  font: 400 0.75rem/1 var(--ui);
+  color: var(--book-muted);
 }
 
 .book-chapter-heading {
   margin: 0;
-  font: 600 1.08rem/1.25 var(--editorial);
+  font: 600 1.125rem/1.25 var(--editorial);
   letter-spacing: -0.015em;
   color: var(--book-ink);
 }
 
 .book-prose {
   margin: 0;
-  font: 400 0.82rem/1.62 var(--editorial);
+  font: 400 0.875rem/1.68 var(--editorial);
   color: var(--book-soft);
 }
 
 .book-diagram {
   margin: 0.35rem 0;
-  padding: 0.65rem 0.45rem 0.5rem;
-  border: 1px solid var(--book-line);
-  border-radius: 0.25rem;
-  background: #fdfcf8;
+  padding: 0.5rem 0;
 }
 
 .book-diagram svg {
@@ -281,29 +298,93 @@ a {
 }
 
 .book-diagram-caption {
-  margin: 0.4rem 0 0;
+  margin: 0.5rem 0 0;
   text-align: center;
-  font: italic 0.72rem/1.4 var(--editorial);
+  font: italic 0.75rem/1.45 var(--editorial);
   color: var(--book-muted);
 }
 
 .book-running-foot {
   margin-top: auto;
-  padding-top: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--book-line);
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  font: 400 0.72rem/1 var(--mono);
+  font: 400 0.72rem/1 var(--ui);
   color: var(--book-muted);
+}
+
+/* Visual plates: two independent journeys */
+.plates {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.plate {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--inset);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.plate:hover {
+  border-color: var(--control-line);
+  background: #f4f4f0;
+}
+
+.plate-canvas {
+  display: grid;
+  place-items: center;
+  min-height: 7.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.plate-canvas svg {
+  display: block;
+  width: 100%;
+  max-width: 16.25rem;
+  height: auto;
+}
+
+.plate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.plate-title {
+  font: 600 0.9375rem/1.3 var(--ui);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.plate-sub {
+  font: 400 0.8125rem/1.4 var(--ui);
+  color: var(--muted);
 }
 
 /* MCP Connection Dock */
 .mcp-dock {
-  margin-top: 2.25rem;
-  padding: 1.15rem 1.25rem 1rem;
+  margin-top: 1.75rem;
+  padding: 1.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  background: var(--field);
+  border-radius: 1rem;
+  background: var(--surface);
 }
 
 .dock-head {
@@ -312,7 +393,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 1rem;
 }
 
 .dock-title-row {
@@ -323,7 +404,8 @@ a {
 
 .mcp-dock h2 {
   margin: 0;
-  font: 600 0.92rem/1.3 var(--ui);
+  font: 400 1.35rem/1.2 var(--ui);
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
@@ -335,16 +417,15 @@ a {
 }
 
 .line--primary {
-  padding: 0.375rem 0.375rem 0.375rem 0.9rem;
+  padding: 0.45rem 0.45rem 0.45rem 1rem;
   border: 1px solid var(--line);
-  /* The Copy button's radius plus the inset around it, so the two curves stay parallel. */
-  border-radius: calc(var(--action-radius) + 0.375rem);
+  border-radius: 0.75rem;
   background: var(--inset);
 }
 
 .line__label {
   grid-column: 1 / -1;
-  font: 500 0.8rem/1.4 var(--ui);
+  font: 500 0.8125rem/1.4 var(--ui);
   color: var(--muted);
 }
 
@@ -353,11 +434,12 @@ a {
   margin: 0;
   padding: 0.35rem 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   user-select: all;
 }
 
 .line__commands code {
-  font: 400 0.88rem/1.5 var(--mono);
+  font: 400 0.875rem/1.55 var(--mono);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -373,12 +455,7 @@ a {
 }
 
 .line__copy {
-  min-width: 5.75rem;
-}
-
-.line__copy[data-result='copied'] {
-  border-color: var(--clay-border);
-  color: var(--clay-text);
+  min-width: 6.25rem;
 }
 
 .line__feedback:not(.sr-only) {
@@ -388,44 +465,55 @@ a {
   color: var(--ink-soft);
 }
 
-/* Expandable Codex CLI + plugin details */
 .connect {
-  margin-top: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }
 
 .connect__body {
-  margin-top: 0.75rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--line);
   display: grid;
   gap: 0.85rem;
 }
 
 .connect__body .line {
-  padding: 0.65rem 0.8rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: 0.75rem;
   background: var(--inset);
 }
 
 .connect__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.35rem;
+  gap: 0.25rem 1.25rem;
+  margin-inline-start: -0.75rem;
+}
+
+.connect__guide {
+  display: inline-block;
+  padding-block: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.connect__guide:hover {
+  color: var(--ink);
 }
 
 /* Footer */
 .site-footer {
-  width: min(47.5rem, 100%);
-  margin: 2.25rem auto 0;
-  padding-top: 1.15rem;
+  width: min(50rem, 100%);
+  margin: 3rem auto 0;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.35rem 1rem;
-  font: 400 0.72rem/1.5 var(--mono);
+  font: 400 0.8125rem/1.5 var(--ui);
   color: var(--muted);
 }
 
@@ -437,28 +525,37 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.15rem 0.85rem;
+  gap: 0.15rem 0.5rem;
+  margin-inline-end: -0.75rem;
 }
 
 /* Responsive stacking */
-@media (max-width: 44rem) {
-  .scene-cloud {
-    opacity: 0.28;
-  }
-
-  .book-spread {
+@media (max-width: 47.99rem) {
+  .book-spread,
+  .plates {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .book-page--cover {
     border-right: 0;
-    border-bottom: 1px solid rgb(0 0 0 / 10%);
-    background: var(--book-cover);
-    gap: 1.5rem;
+    border-bottom: 1px solid var(--book-line);
   }
 
-  .book-page--chapter {
-    background: var(--book-page);
+  .line--primary .line__copy,
+  .connect__body .line__copy {
+    justify-self: stretch;
+  }
+
+  .line--primary {
+    padding: 0.5rem;
+  }
+
+  .line--primary .line__commands {
+    padding-inline: 0.4rem;
+  }
+
+  .footer-links {
+    margin-inline: -0.75rem 0;
   }
 }
 
@@ -483,118 +580,5 @@ a {
 
   .cta-primary {
     transition: none;
-  }
-}
-
-/* Boats bob in whole pixels, like the drawing; nothing moves for people who ask for less motion. */
-/* Ghost actions sit flush with the text edge they align to. */
-.footer-links {
-  margin-inline-end: -0.625rem;
-}
-.connect__links {
-  margin-inline-start: -0.625rem;
-}
-
-.book-page--cover {
-  padding: 0;
-  background: #f9f8f4;
-}
-.book-cover-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.connect {
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-
-/* Light type on night renders heavy without this; the headline keeps a soft halo over the cloud. */
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-.hero h1,
-.hero-lead {
-  text-shadow: 0 0 1.5rem var(--paper);
-}
-
-/* On a phone the address box stacks, so Copy spans it. */
-@media (max-width: 44rem) {
-  .line--primary .line__copy {
-    justify-self: stretch;
-  }
-  .line--primary {
-    padding: 0.5rem;
-  }
-  .line--primary .line__commands {
-    padding-inline: 0.4rem;
-  }
-  .footer-links {
-    margin-inline: -0.625rem 0;
-  }
-}
-
-/* Rhythm on the same 8px scale as Studio: 16 under the headline, 32 before the actions, 48
-   between the page's three blocks. */
-.hero-lead {
-  margin-top: 1rem;
-}
-.hero-actions {
-  margin-top: 2rem;
-}
-.trace-stem {
-  height: 1.5rem;
-}
-.mcp-dock,
-.site-footer {
-  margin-top: 3rem;
-}
-.mcp-dock {
-  padding: 1.5rem;
-}
-.mcp-dock .line--primary {
-  margin-top: 1rem;
-}
-.mcp-dock .connect {
-  margin-top: 1rem;
-}
-
-/* Setup is shown, not folded away: the Codex commands and the two links sit under the address. */
-.mcp-dock .connect {
-  padding-top: 1rem;
-}
-.connect__body {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-.mcp-dock .connect__links a {
-  color: var(--ink-soft);
-}
-.mcp-dock .connect__links a:hover {
-  color: var(--ink);
-}
-/* Commands wrap inside their box, so a long one never widens the page. */
-.connect__body .line,
-.connect__body .line__commands {
-  min-width: 0;
-}
-.connect__body .line__commands {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.connect__links {
-  flex-wrap: wrap;
-}
-.connect__guide {
-  display: inline-block;
-  padding-block: 0.8125rem;
-  line-height: 1.3;
-}
-@media (max-width: 44rem) {
-  .connect__body .line__copy {
-    justify-self: stretch;
   }
 }

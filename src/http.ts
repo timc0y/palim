@@ -64,9 +64,10 @@ export function checkOrigin(request: Request, origin: string): void {
   )
     throw new PalimError('ORIGIN', 'Open this action from the Palim site.', 403);
 }
-export function secureHeaders(response: Response): Response {
+export function secureHeaders(response: Response, hsts = false): Response {
   const headers = new Headers(response.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
+  if (hsts) headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   // Native HTML form POSTs inherit this policy; no-referrer turns their Origin into null.
   // Keep private responses' explicit no-referrer policy and never send referrers cross-origin.
   if (!headers.has('Referrer-Policy'))

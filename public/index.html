@@ -22,7 +22,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Palim — reading, delivered to your Kindle. MCP server and web workspace for illustrated EPUBs and unchanged EPUB or PDF forwarding."
+      content="Palim — reading, delivered to your Kindle. Agent books and unchanged EPUB or PDF delivery."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Palim — reading, delivered to your Kindle" />
@@ -32,22 +32,22 @@
     />
     <meta
       name="twitter:image:alt"
-      content="Palim — reading, delivered to your Kindle. MCP server and web workspace for illustrated EPUBs and unchanged EPUB or PDF forwarding."
+      content="Palim — reading, delivered to your Kindle. Agent books and unchanged EPUB or PDF delivery."
     />
     <meta name="twitter:image" content="https://palim.pages.dev/og.png" />
-    <meta name="theme-color" content="#efede5" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/kindle.css" />
     <link
       rel="preload"
-      href="/fonts/IBMPlexSerif-Latin-400.woff2"
+      href="/fonts/Allo-Friendly-Latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="/fonts/IBMPlexSerif-Latin-600.woff2"
+      href="/fonts/IBMPlexSerif-Latin-400.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -60,7 +60,7 @@
     <div class="page-shell">
       <header class="site-header">
         <a class="brand" href="/"
-          ><img src="/icons/mark-boat.svg" width="32" height="20" alt="" />palim</a
+          ><img src="/icons/mark-boat.svg" width="20" height="22" alt="" />Palim</a
         >
         <nav class="top-nav" aria-label="Primary">
           <a href="/app#create-panel">Studio</a>
@@ -70,7 +70,8 @@
 
       <main id="page" class="home" tabindex="-1">
         <section class="hero" aria-labelledby="publishing-desk">
-          <h1 id="publishing-desk" tabindex="-1">Ship a thing to a Kindle</h1>
+          <p class="hero-eyebrow">Open-source MCP · EPUB &amp; PDF</p>
+          <h1 id="publishing-desk" tabindex="-1">Reading, delivered to your Kindle</h1>
           <p class="hero-lead">
             Give your agent an MCP tool to turn deep dives and diagrams into Kindle books — or
             forward any EPUB or PDF unchanged.
@@ -94,8 +95,6 @@
             </div>
           </div>
 
-          <div class="trace-stem" aria-hidden="true"></div>
-
           <figure class="book-frame" aria-label="Preview of an illustrated Palim Kindle edition">
             <div class="book-spread">
               <div class="book-page book-page--cover">
@@ -109,6 +108,7 @@
               </div>
 
               <div class="book-page book-page--chapter">
+                <p class="book-chapter-kicker">Chapter 1</p>
                 <p class="book-chapter-heading">One actor, one queue</p>
                 <p class="book-prose">
                   Every request for the same object ID enters one isolate. Input gates pause
@@ -117,120 +117,135 @@
 
                 <div class="book-diagram">
                   <svg
-                    viewBox="0 0 360 118"
+                    viewBox="0 0 360 76"
                     width="360"
-                    height="118"
+                    height="76"
                     role="img"
-                    aria-label="Diagram: Worker sends requests through a serialised Input Gate into a DO Isolate backed by SQLite and Alarm storage."
+                    aria-label="Diagram: Worker sends requests through a serialised Input gate into an Isolate backed by SQLite."
                   >
                     <rect
-                      x="6"
-                      y="32"
+                      x="2"
+                      y="20"
                       width="68"
                       height="32"
-                      rx="3"
-                      fill="#f7f5ef"
-                      stroke="#2a2926"
-                      stroke-width="1.2"
+                      rx="16"
+                      fill="none"
+                      stroke="#2c2c29"
+                      stroke-width="1.15"
                     />
                     <text
-                      x="40"
-                      y="52"
+                      x="36"
+                      y="40"
                       text-anchor="middle"
-                      font-size="11"
-                      font-family="IBM Plex Mono, monospace"
-                      fill="#1a1a18"
+                      font-size="10.5"
+                      font-family="Allo, sans-serif"
+                      fill="#141413"
                     >
                       Worker
                     </text>
 
-                    <line x1="74" y1="48" x2="104" y2="48" stroke="#2a2926" stroke-width="1.2" />
-                    <path d="M99 44l5 4-5 4" fill="none" stroke="#2a2926" stroke-width="1.2" />
+                    <line x1="70" y1="36" x2="94" y2="36" stroke="#6f6e69" stroke-width="1.1" />
+                    <path
+                      d="M90 32.5l4 3.5-4 3.5"
+                      fill="none"
+                      stroke="#6f6e69"
+                      stroke-width="1.1"
+                    />
 
                     <rect
-                      x="106"
-                      y="24"
-                      width="92"
-                      height="48"
-                      rx="3"
-                      fill="#f7f5ef"
-                      stroke="#52524c"
-                      stroke-width="1.2"
-                      stroke-dasharray="4 3"
+                      x="96"
+                      y="15"
+                      width="86"
+                      height="42"
+                      rx="7"
+                      fill="#faf9f5"
+                      stroke="#2c2c29"
+                      stroke-width="1.15"
+                      stroke-dasharray="3 3"
                     />
                     <text
-                      x="152"
-                      y="45"
+                      x="139"
+                      y="34"
                       text-anchor="middle"
-                      font-size="11"
+                      font-size="10.5"
                       font-weight="600"
-                      font-family="IBM Plex Mono, monospace"
-                      fill="#1a1a18"
+                      font-family="Allo, sans-serif"
+                      fill="#141413"
                     >
-                      Input Gate
+                      Input gate
                     </text>
                     <text
-                      x="152"
-                      y="60"
+                      x="139"
+                      y="47"
                       text-anchor="middle"
-                      font-size="9.5"
-                      font-family="IBM Plex Mono, monospace"
-                      fill="#6a6860"
+                      font-size="8.5"
+                      font-family="Allo, sans-serif"
+                      fill="#6f6e69"
                     >
                       serialised
                     </text>
 
-                    <line x1="198" y1="48" x2="228" y2="48" stroke="#2a2926" stroke-width="1.2" />
-                    <path d="M223 44l5 4-5 4" fill="none" stroke="#2a2926" stroke-width="1.2" />
-
-                    <rect
-                      x="230"
-                      y="10"
-                      width="118"
-                      height="34"
-                      rx="3"
-                      fill="#1d1c1a"
-                      stroke="#1d1c1a"
-                      stroke-width="1.2"
+                    <line x1="182" y1="36" x2="206" y2="36" stroke="#6f6e69" stroke-width="1.1" />
+                    <path
+                      d="M202 32.5l4 3.5-4 3.5"
+                      fill="none"
+                      stroke="#6f6e69"
+                      stroke-width="1.1"
                     />
-                    <text
-                      x="289"
-                      y="31"
-                      text-anchor="middle"
-                      font-size="11"
-                      font-weight="600"
-                      font-family="IBM Plex Mono, monospace"
-                      fill="#f7f5ef"
-                    >
-                      DO Isolate
-                    </text>
-
-                    <line x1="289" y1="44" x2="289" y2="66" stroke="#2a2926" stroke-width="1.2" />
-                    <path d="M285 61l4 5 4-5" fill="none" stroke="#2a2926" stroke-width="1.2" />
 
                     <rect
-                      x="230"
-                      y="68"
-                      width="118"
+                      x="208"
+                      y="20"
+                      width="62"
                       height="32"
-                      rx="3"
-                      fill="#f7f5ef"
-                      stroke="#2a2926"
-                      stroke-width="1.2"
+                      rx="7"
+                      fill="none"
+                      stroke="#2c2c29"
+                      stroke-width="1.15"
                     />
                     <text
-                      x="289"
-                      y="88"
+                      x="239"
+                      y="40"
                       text-anchor="middle"
                       font-size="10.5"
-                      font-family="IBM Plex Mono, monospace"
-                      fill="#1a1a18"
+                      font-weight="600"
+                      font-family="Allo, sans-serif"
+                      fill="#141413"
                     >
-                      SQLite + Alarm
+                      Isolate
+                    </text>
+
+                    <line x1="270" y1="36" x2="292" y2="36" stroke="#6f6e69" stroke-width="1.1" />
+                    <path
+                      d="M288 32.5l4 3.5-4 3.5"
+                      fill="none"
+                      stroke="#6f6e69"
+                      stroke-width="1.1"
+                    />
+
+                    <rect
+                      x="294"
+                      y="20"
+                      width="64"
+                      height="32"
+                      rx="7"
+                      fill="#f6f6f3"
+                      stroke="#2c2c29"
+                      stroke-width="1.15"
+                    />
+                    <text
+                      x="326"
+                      y="40"
+                      text-anchor="middle"
+                      font-size="10.5"
+                      font-family="Allo, sans-serif"
+                      fill="#141413"
+                    >
+                      SQLite
                     </text>
                   </svg>
                   <p class="book-diagram-caption">
-                    Fig. 1 — Turn isolation and durable commit path
+                    Figure 1. Requests pass through one gate before committing to SQLite.
                   </p>
                 </div>
 
@@ -246,6 +261,146 @@
               </div>
             </div>
           </figure>
+        </section>
+
+        <section class="plates" aria-label="Two independent journeys">
+          <a class="plate" href="/app#create-panel">
+            <div class="plate-canvas" aria-hidden="true">
+              <svg viewBox="0 0 260 96" width="260" height="96">
+                <rect
+                  x="18"
+                  y="20"
+                  width="66"
+                  height="56"
+                  rx="8"
+                  fill="#fafaf7"
+                  stroke="#d5d5ce"
+                  stroke-width="1.2"
+                />
+                <text
+                  x="28"
+                  y="38"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="10"
+                  fill="#6f6e69"
+                >
+                  # Ch.1
+                </text>
+                <rect x="28" y="46" width="44" height="4" rx="2" fill="#c7c7bf" />
+                <rect x="28" y="55" width="32" height="4" rx="2" fill="#c7c7bf" />
+                <rect x="28" y="64" width="22" height="4" rx="2" fill="#364e66" opacity="0.65" />
+                <path
+                  d="M106 48 L138 48 M133 43.5 L138 48 L133 52.5"
+                  fill="none"
+                  stroke="#364e66"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <rect
+                  x="164"
+                  y="16"
+                  width="58"
+                  height="64"
+                  rx="6"
+                  fill="#ffffff"
+                  stroke="#141413"
+                  stroke-width="1.5"
+                />
+                <line x1="174" y1="16" x2="174" y2="80" stroke="#e2e2dc" stroke-width="1.2" />
+                <line x1="184" y1="30" x2="196" y2="30" stroke="#141413" stroke-width="1.4" />
+                <rect x="184" y="38" width="26" height="4.5" rx="2" fill="#141413" />
+                <rect x="184" y="47" width="18" height="3.5" rx="1.7" fill="#8a8a83" />
+              </svg>
+            </div>
+            <div class="plate-meta">
+              <span class="plate-title">Create</span>
+              <span class="plate-sub">Manuscript → illustrated EPUB</span>
+            </div>
+          </a>
+
+          <a class="plate" href="/app#upload-panel">
+            <div class="plate-canvas" aria-hidden="true">
+              <svg viewBox="0 0 260 96" width="260" height="96">
+                <rect
+                  x="22"
+                  y="22"
+                  width="52"
+                  height="52"
+                  rx="8"
+                  fill="#ffffff"
+                  stroke="#141413"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="48"
+                  y="52"
+                  text-anchor="middle"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="10.5"
+                  font-weight="500"
+                  fill="#141413"
+                >
+                  PDF
+                </text>
+                <line x1="74" y1="48" x2="180" y2="48" stroke="#141413" stroke-width="1.5" />
+                <path
+                  d="M174 43.5 L180 48 L174 52.5"
+                  fill="none"
+                  stroke="#141413"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <rect
+                  x="108"
+                  y="37"
+                  width="38"
+                  height="22"
+                  rx="11"
+                  fill="#edf2f7"
+                  stroke="#d2dfec"
+                  stroke-width="1"
+                />
+                <text
+                  x="127"
+                  y="51.5"
+                  text-anchor="middle"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="10"
+                  font-weight="500"
+                  fill="#364e66"
+                >
+                  1:1
+                </text>
+                <rect
+                  x="184"
+                  y="22"
+                  width="52"
+                  height="52"
+                  rx="8"
+                  fill="#ffffff"
+                  stroke="#141413"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="210"
+                  y="52"
+                  text-anchor="middle"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="10.5"
+                  font-weight="500"
+                  fill="#141413"
+                >
+                  PDF
+                </text>
+              </svg>
+            </div>
+            <div class="plate-meta">
+              <span class="plate-title">Forward</span>
+              <span class="plate-sub">Exact bytes, never rewritten</span>
+            </div>
+          </a>
         </section>
 
         <section id="mcp-dock" class="mcp-dock" tabindex="-1" aria-labelledby="dock-title">

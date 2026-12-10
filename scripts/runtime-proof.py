@@ -309,7 +309,7 @@ try:
     assert ORIGIN + '/app' in json.loads(payload)['result']['instructions']
     status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {}}, auth)
     tools = json.loads(payload)['result']['tools']
-    assert sorted(t['name'] for t in tools) == ['create_book', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_destinations', 'send_document']
+    assert sorted(t['name'] for t in tools) == ['create_book', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_artifacts', 'list_destinations', 'send_document']
     status, _, guide_payload = post('/mcp', {'jsonrpc': '2.0', 'id': 20, 'method': 'tools/call', 'params': {'name': 'get_guide', 'arguments': {}}}, auth)
     guide_result = json.loads(guide_payload)['result']
     assert status == 200 and not guide_result.get('isError')
@@ -365,7 +365,7 @@ try:
     status, _, init_res = post('/mcp', {'jsonrpc': '2.0', 'id': 30, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'token-proof', 'version': '1'}}}, token_auth)
     assert status == 200 and json.loads(init_res)['result']['serverInfo']['name'] == 'palim'
     status, _, tools_res = post('/mcp', {'jsonrpc': '2.0', 'id': 31, 'method': 'tools/list', 'params': {}}, token_auth)
-    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 7
+    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 8
     assert post('/mcp', {'jsonrpc': '2.0', 'id': 32, 'method': 'tools/list', 'params': {}}, {**token_auth, 'Origin': 'https://evil.example'})[0] == 403
     assert request('/api/account', headers={'Cookie': '', 'Authorization': 'Bearer ' + personal_token})[0] == 401
     status, _, revoke_payload = request('/api/mcp-token', 'DELETE')
@@ -410,7 +410,7 @@ try:
             static_page.keyboard.press('Tab')
             expect(static_page.get_by_role('link', name='Skip to content')).to_be_focused()
             static_page.keyboard.press('Enter')
-            expect(static_page.get_by_role('heading', name='Ship a thing to a Kindle')).to_be_focused()
+            expect(static_page.get_by_role('heading', name='Reading, delivered to your Kindle')).to_be_focused()
             static_page.keyboard.press('Tab')
             focused_cta = static_page.get_by_role('link', name='Connect an agent', exact=True)
             expect(focused_cta).to_be_focused()
@@ -426,7 +426,7 @@ try:
             expect(static_page.locator('#workspace-subtitle')).to_be_hidden()
             expect(static_page.locator('.reader-tabs')).to_be_hidden()
             static_page.get_by_role('link', name='Palim home').click()
-            expect(static_page.get_by_role('heading', name='Ship a thing to a Kindle')).to_be_visible()
+            expect(static_page.get_by_role('heading', name='Reading, delivered to your Kindle')).to_be_visible()
             static_context.close()
             for link_name, studio_title, subtitle in [
                 ('Studio', 'Create a book', 'Sign in to turn your manuscript into an EPUB.'),
@@ -440,7 +440,7 @@ try:
             for width, height, label in [(390, 844, 'mobile'), (1440, 1000, 'desktop')]:
                 browser_page.set_viewport_size({'width': width, 'height': height})
                 expect(browser_page.locator('.connect__body')).to_be_visible()
-                expect(browser_page.get_by_role('heading', name='Ship a thing to a Kindle')).to_be_in_viewport()
+                expect(browser_page.get_by_role('heading', name='Reading, delivered to your Kindle')).to_be_in_viewport()
                 browser_page.screenshot(path=str(ARTIFACTS / f'landing-{label}.png'), full_page=True)
             for width in (320, 390, 639, 640, 768, 864, 1440):
                 browser_page.set_viewport_size({'width': width, 'height': 900})
@@ -746,7 +746,7 @@ try:
                 expect(browser_page.locator('#studio-title')).to_have_text(title)
                 expect(browser_page.locator('#' + route)).to_be_visible()
                 browser_page.get_by_role('link', name='Palim home', exact=True).click()
-                expect(browser_page.get_by_role('heading', name='Ship a thing to a Kindle')).to_be_visible()
+                expect(browser_page.get_by_role('heading', name='Reading, delivered to your Kindle')).to_be_visible()
             read_only = dict(params, scope='books:read')
             browser_page.goto(ORIGIN + '/authorize?' + urllib.parse.urlencode(read_only))
             expect(browser_page.locator('.consent-host')).to_have_text('localhost:3333')
@@ -1320,7 +1320,8 @@ try:
             with browser_page.expect_download() as source_download:
                 browser_page.get_by_role('link', name='Download manuscript (JSON)').click()
             assert source_download.value.suggested_filename == 'manuscript.json'
-            assert json.loads(source_download.value.path().read_bytes())['title'] == 'Field notes'
+            sidecar = json.loads(source_download.value.path().read_bytes())
+            assert (sidecar.get('manuscript') or sidecar)['title'] == 'Field notes'
             expect(browser_page.locator('#file-info-dialog')).to_be_visible()
             browser_page.go_back()
             expect(browser_page.locator('#file-info-dialog')).not_to_be_visible()

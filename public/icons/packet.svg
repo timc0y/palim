@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12" shape-rendering="crispEdges">
-  <rect x="1" y="2" width="14" height="9" fill="#f7f5ee"/>
-  <rect x="1" y="2" width="14" height="1" fill="#b89b5e"/>
-  <rect x="1" y="10" width="14" height="1" fill="#c9c4b6"/>
-  <rect x="1" y="2" width="1" height="9" fill="#c9c4b6"/>
-  <rect x="14" y="2" width="1" height="9" fill="#c9c4b6"/>
-  <rect x="4" y="4" width="8" height="1" fill="#4e4d47"/>
-  <rect x="4" y="6" width="6" height="1" fill="#6c6a62"/>
-  <rect x="11" y="8" width="3" height="2" fill="#b3432b"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="0 0 20 24" fill="none">
+  <path d="M4 2.5h8.2L16.5 6.8V20a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 20V4A1.5 1.5 0 0 1 4 2.5Z" fill="#ffffff" stroke="#141413" stroke-opacity="0.32" stroke-width="1.2"/>
+  <path d="M12 2.5V7h4.5" stroke="#141413" stroke-opacity="0.32" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M6 12h8M6 15.5h5.5" stroke="#141413" stroke-opacity="0.45" stroke-width="1.2" stroke-linecap="round"/>
 </svg>
