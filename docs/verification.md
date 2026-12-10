@@ -2,6 +2,53 @@
 
 What has actually been checked, and what remains unverified.
 
+## 10 December 2026: Gallery-light Allo redesign and hardening
+
+Deployed to https://palim.pages.dev from `main` (commit `c5b7efa`, rebased onto
+`b29076c` so the 8 December MCP OAuth grant-expiry changes stay intact). Worker
+`palim` version `14edf11d-891f-42cc-96d9-1088925e163a`; Pages deployment
+`8467f728.palim.pages.dev`. No D1 migration was involved, and no secrets,
+sending domains, or unrelated Cloudflare infrastructure were altered (an
+ephemeral 10-minute scoped deploy token was created for Wrangler and revoked
+immediately afterwards).
+
+Changes included:
+
+- Self-hosted **Allo** (`AlloVariableFriendly` 1.2.4, OFL 1.1: `Allo-Friendly-Latin.woff2`,
+  `Allo-Friendly-Extended.woff2`, `Allo-OFL.txt`) for UI chrome, replacing `IBM Plex Sans`;
+  `IBM Plex Serif` reserved for book covers, spreads, and preview prose; `IBM Plex Mono` for
+  commands, `/mcp`, and manuscript editing.
+- Gallery-light monochrome + dissolving radial Morning Mist landing with the monochrome
+  stacked-folio mark, open book spread, and visual `Create` / `Forward` journey plates;
+  minimal 3-element `og.png`; quiet literary `coverSvg`; rounded 16px bar charts; and calm
+  single-column browser preview.
+- Single-layer `public/studio.css` with desktop left-rail navigation (`>= 56rem`), wrapped
+  mobile tabs, folded-document Harbour icons, aligned mobile Shelf actions, and underlined
+  consent `Switch account` link.
+- Security and build hygiene: `Strict-Transport-Security` header on public HTTPS origins,
+  `AUTH_RATE_LIMIT` guard on `/mcp` personal bearer-token authentication, O(n) chunked
+  `dataUrl()`, and `-dirty` stamping in `npm run deploy`.
+
+Pre-deploy verification on the exact deployed tree (`c5b7efa`): `npm audit --omit=dev --audit-level=high`
+(0 vulnerabilities), privacy/secret scan across tracked and untracked files,
+`prettier --check .`, `tsc --noEmit`, JS syntax checks, all 120/120 unit and
+integration tests, `npm run build` dry-run Worker bundle (40 assets), and full
+Chromium `scripts/runtime-proof.py --browser` (landing focus contrast 15.29:1,
+placeholder contrast 18.43:1, workspace focus contrast 17.50:1, 320px/390px/1440px
+and 200% zoom, CSP, packaged EPUB reflow, create/forward journeys, tenant
+isolation, logout revocation, and visual inspection of rendered screens).
+
+Post-deploy production smoke on `https://palim.pages.dev`:
+
+- `200` on `/`, `/app`, `/privacy`, `/og.png`, `/fonts/Allo-Friendly-Latin.woff2` (`Access-Control-Allow-Origin: *`), `/palim-plugin.zip`, `/.well-known/oauth-protected-resource/mcp`, and `/.well-known/oauth-authorization-server`.
+- Exact `401 SIGN_IN_REQUIRED` boundary on unauthenticated `GET /api/artifacts` and `401` on unauthenticated `/mcp`.
+- `/privacy` serves the updated `"Access may continue until disconnected"` disclosure.
+- Live headers confirmed: `Strict-Transport-Security: max-age=31536000; includeSubDomains`, strict `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`.
+
+Not verified on this build: authenticated production send through Cloudflare
+Email, Amazon Personal Document Service import, a live valid OAuth refresh, and
+physical e-ink Kindle rendering.
+
 ## 8 December 2026: MCP OAuth grant expiry
 
 The follow-up browser check correction was deployed from commit `b8ef024`
