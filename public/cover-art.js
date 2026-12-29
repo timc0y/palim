@@ -1,4 +1,4 @@
-// Cover artwork, drawn the way an e-ink screen draws grey: black and white dots only.
+// Cover artwork, drawn the way old printers made grey: black and white dots only.
 // The title chooses the drawing, so a book keeps its cover and different titles look different.
 // The Worker draws finished covers with this file and Studio draws the live sketch.
 

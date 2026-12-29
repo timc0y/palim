@@ -15,7 +15,7 @@ page says what they are for.
 
 ## Dots
 
-An e-ink screen makes grey from black and white. Palim draws the same way, with an 8×8 ordered
+Old printers made grey from black and white. Palim draws the same way, with an 8×8 ordered
 dither. Dots belong to books: covers, chapter openers and the sign-in email, which is made like a
 cover. They are never a page background.
 

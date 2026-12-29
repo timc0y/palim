@@ -10,8 +10,8 @@ sends it to your Kindle.
 
 ![Five Palim covers, each drawn in white dots from its title](docs/images/covers.png)
 
-Every title draws its own cover. A Kindle screen makes grey out of black and white dots, so
-Palim's artwork is made of nothing else. The same title always gives the same drawing.
+Every title draws its own cover. Old printers made grey out of black and white dots, and Palim's
+artwork is made of nothing else. The same title always gives the same drawing.
 
 ## What it does
 
