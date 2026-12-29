@@ -1,0 +1,67 @@
+{
+  "name": "palim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chat to book. Turn a conversation or your own writing into an illustrated EPUB and send it to your Kindle.",
+  "homepage": "https://palim.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/timc0y/palim.git"
+  },
+  "bugs": {
+    "url": "https://github.com/timc0y/palim/issues"
+  },
+  "author": {
+    "name": "Tim Coy",
+    "url": "https://timcoy.uk"
+  },
+  "keywords": [
+    "epub",
+    "kindle",
+    "mcp",
+    "cloudflare-workers",
+    "publishing",
+    "open-source"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev --local-protocol https",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts test/*.test.mjs",
+    "check:js": "for file in public/*.js pages/public/*.js; do node --check \"$file\" || exit 1; done",
+    "check": "npm run typecheck && npm run check:js && npm test",
+    "build": "npm run assets && wrangler deploy --dry-run --outdir dist",
+    "assets": "tsx scripts/social-card.ts && npm run example && npm run plugin",
+    "example": "tsx scripts/example.ts",
+    "deploy": "node scripts/preflight.mjs && npm run check && npm run assets && wrangler deploy --var \"BUILD_REVISION:$(git rev-parse HEAD)$(git status --porcelain | grep -q . && echo -dirty || true)\"",
+    "deploy:pages": "node scripts/preflight.mjs && npm run check && node scripts/deploy-pages.mjs",
+    "plugin": "node scripts/package-plugin.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@cf-wasm/resvg": "0.4.0",
+    "@cloudflare/workers-oauth-provider": "1.2.4",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@xmldom/xmldom": "0.8.15",
+    "better-auth": "1.7.32",
+    "jszip": "3.10.1",
+    "markdown-it": "14.3.3",
+    "pele": "1.10.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261109.1",
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "22.19.0",
+    "miniflare": "5.20261217.1",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}

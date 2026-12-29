@@ -1,0 +1,799 @@
+/* Shared type, colour, spacing and control tokens. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Latin-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Allo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Allo-Friendly-Extended.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Allo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Allo-Friendly-Latin.woff2') format('woff2');
+  unicode-range:
+    U+0020-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+    U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Latin-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/Manrope-Extended.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/Manrope-Latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --stage: #f2f2f2;
+  /* Linear interpolation from 24rem to 80rem. At the wide end the
+     72rem text area has two 4rem margins. Beyond it only margins grow. */
+  --page-width: 72rem;
+  --page-gutter: max(1rem, (100vw - 24rem) * 3 / 56 + 1rem, (100% - var(--page-width)) / 2);
+  --sheet-pad: clamp(1rem, 1rem + (100vw - 24rem) / 28, 3rem);
+  --page-title: clamp(2rem, 2rem + (100vw - 24rem) / 70, 2.75rem);
+  --section-title: 1.375rem;
+  --heading-gap: clamp(1.25rem, 2.5vw, 2rem);
+  --control-height: max(var(--target), 3rem);
+  --panel-radius: 0;
+  --rule: 1px solid var(--line);
+  --carbon: #141414;
+  --paper: #ffffff;
+  --ink: var(--carbon);
+  --ink-soft: #4a4a4c;
+  --muted: #6a6a6e;
+  --surface: #ffffff;
+  --inset: #f5f5f5;
+  --subtle: #efefef;
+  --line: #e6e6e6;
+  --control-line: #d2d2d4;
+  --control-line-strong: #98989c;
+  --field: #ffffff;
+  --primary: #141414;
+  --primary-hover: #38383a;
+  --primary-press: #000000;
+  --action-on-primary: #ffffff;
+  --action-radius: 0.1875rem;
+  --action-font: 600 0.875rem/1.2 var(--ui);
+  --tint: #141414;
+  --quiet-fill: color-mix(in srgb, var(--tint) 6%, transparent);
+  --quiet-hover: color-mix(in srgb, var(--tint) 10%, transparent);
+  --quiet-press: color-mix(in srgb, var(--tint) 14%, transparent);
+  --ghost-hover: color-mix(in srgb, var(--tint) 5%, transparent);
+  --ghost-press: color-mix(in srgb, var(--tint) 10%, transparent);
+  --selected: color-mix(in srgb, var(--tint) 8%, transparent);
+  --focus: #75757a;
+  --link-line: var(--control-line-strong);
+  --link-offset: 0.22em;
+  --dialog-shadow: 0 18px 42px -16px rgb(20 20 19 / 22%);
+  --field-edge: #8e8e93;
+  --type-small: 0.875rem;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Motion answers something the reader did. Nothing moves on arrival. */
+  --response: 140ms;
+  --settle: 240ms;
+  --travel: 420ms;
+  --warn-bg: #f5f5f5;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ui: 'Allo', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --editorial: 'IBM Plex Serif', Georgia, serif;
+  --reading: 'Manrope', 'Allo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --target: 44px;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --radius-control: 0.1875rem;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-optical-sizing: auto;
+  font-synthesis: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.site-header,
+.nav.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 4.75rem;
+  padding-block: 1rem;
+}
+.nav.wrap {
+  width: 100%;
+  padding-inline: var(--page-gutter);
+  background: var(--surface);
+}
+/* A page starts on the same line before and after sign-in. */
+.workspace-heading,
+.prose h1,
+.consent h1 {
+  margin: 0 0 var(--heading-gap);
+}
+.workspace-heading h1,
+.prose h1,
+.consent h1 {
+  font: 500 var(--page-title) / 1.1 var(--ui);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+@media (width < 40rem) {
+  .site-header,
+  .nav.wrap {
+    min-height: 4rem;
+    padding-block: 0.625rem;
+  }
+}
+
+/* Brand lockup: monochrome stacked-folio mark beside the Palim wordmark. */
+.wordmark,
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  color: var(--ink);
+  font: 600 1.25rem/1 var(--ui);
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+:is(.wordmark, .brand) img {
+  display: block;
+  width: 1rem;
+  height: auto;
+  flex: none;
+}
+
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+:where(p, li, dd, figcaption, .field-help) {
+  text-wrap: pretty;
+}
+:where(time, .artifact-status, .file-tag, .file-facts, .token-badge, #resend-login) {
+  font-variant-numeric: tabular-nums;
+}
+:where(input, textarea) {
+  caret-color: var(--ink);
+}
+::selection {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: inherit;
+}
+
+/* One focus ring everywhere, in mid-grey. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Quiet controls: links and disclosures outside a sentence. The label sits on the page
+   edge at rest; its padding hangs into the margin, so hover and focus have room. */
+.brand,
+.wordmark,
+.top-nav a,
+.nav-privacy,
+.privacy-link,
+.quiet-link,
+.policy-nav a,
+.policy-end a,
+.connect__guide,
+.connection-links a,
+.footer-links a,
+.login-links a,
+.login-recipient .plain-button,
+.consent-account .plain-button,
+#resend-login,
+#load-example,
+.shelf-item h3 button,
+.connect__body summary,
+.setup-help summary,
+#address-setup > summary,
+.token-disclosure > summary {
+  --hang: 0.625rem;
+  min-width: 0;
+  padding-inline: var(--hang);
+  border: 0;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  transition: background-color var(--response) var(--ease-out);
+}
+:is(
+    .brand,
+    .wordmark,
+    .top-nav a,
+    .nav-privacy,
+    .privacy-link,
+    .quiet-link,
+    .policy-nav a,
+    .policy-end a,
+    .connect__guide,
+    .connection-links a,
+    .footer-links a,
+    .login-links a,
+    .login-recipient .plain-button,
+    .consent-account .plain-button,
+    #resend-login,
+    #load-example,
+    .shelf-item h3 button,
+    .connect__body summary,
+    .setup-help summary,
+    #address-setup > summary,
+    .token-disclosure > summary
+  ):not(:disabled):hover {
+  background: var(--ghost-hover);
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand,
+.wordmark,
+.login-recipient .plain-button,
+.consent-account .plain-button,
+#load-example,
+.shelf-item h3 button,
+.connect__body summary,
+.setup-help summary,
+#address-setup > summary,
+.token-disclosure > summary {
+  margin-inline: calc(-1 * var(--hang));
+}
+.top-nav,
+.connect__links,
+p.connection-links.connection-links,
+.footer-links,
+.login-links,
+.policy-end {
+  margin-inline: -0.625rem;
+}
+
+button,
+a.button,
+.cta-primary,
+.cta-secondary,
+.plain-button,
+a.icon-action,
+.connect__guide,
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--action-radius);
+  font: var(--action-font);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--response) var(--ease-out),
+    translate var(--response) var(--ease-out);
+}
+:where(button, a.button, .cta-primary, .cta-secondary):not(:disabled):active {
+  translate: 0 1px;
+}
+
+/* Text actions have a full baseline of padding. Compact icon actions
+   and navigation retain the independent touch target. */
+button:not(.plain-button, .icon-action),
+a.button,
+.cta-primary,
+.cta-secondary {
+  min-height: var(--control-height);
+}
+
+/* Primary */
+button,
+a.button,
+.cta-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--action-on-primary);
+  box-shadow: none;
+}
+:where(button, a.button, .cta-primary):not(:disabled):hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--action-on-primary);
+}
+:where(button, a.button, .cta-primary):not(:disabled):active {
+  background: var(--primary-press);
+}
+
+/* Secondary */
+button.secondary,
+a.button.secondary,
+.line__copy,
+.cta-secondary {
+  border-color: transparent;
+  background: var(--quiet-fill);
+  color: var(--ink);
+  box-shadow: none;
+}
+:where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):hover {
+  border-color: transparent;
+  background: var(--quiet-hover);
+  color: var(--ink);
+}
+:where(button.secondary, a.button.secondary, .line__copy, .cta-secondary):not(:disabled):active {
+  background: var(--quiet-press);
+}
+
+/* Ghost */
+.plain-button,
+a.icon-action,
+.connect__guide,
+.footer-links a {
+  padding: 0.5rem 0.625rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font-weight: 500;
+}
+:where(.plain-button, a.icon-action, .connect__guide, .footer-links a):not(:disabled):hover {
+  border-color: transparent;
+  background: var(--ghost-hover);
+  color: var(--ink);
+}
+:where(.plain-button, a.icon-action, .connect__guide, .footer-links a):not(:disabled):active {
+  background: var(--ghost-press);
+  translate: none;
+}
+.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):hover,
+.plain-button:is(.token-revoke, .delete-trigger):not(:disabled):active {
+  background: var(--ghost-hover);
+  color: var(--ink);
+}
+
+:is(a, button).icon-action.icon-action {
+  width: var(--target);
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+.icon-action::before,
+.opens-new::after {
+  content: '';
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+[data-icon='x'] {
+  --icon: url('/icons/ui-x.svg');
+}
+[data-icon='trash'] {
+  --icon: url('/icons/ui-trash.svg');
+}
+[data-icon='download'] {
+  --icon: url('/icons/ui-download.svg');
+}
+[data-icon='info'] {
+  --icon: url('/icons/ui-info.svg');
+}
+.opens-new::after {
+  --icon: url('/icons/ui-arrow.svg');
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-start: 0.25rem;
+  opacity: 0.6;
+}
+button[data-result='copied'],
+button[data-result='copied']:hover {
+  border-color: var(--control-line-strong);
+  background: var(--subtle);
+  color: var(--ink);
+}
+button[data-result='selected'],
+button[data-result='selected']:hover {
+  border-color: var(--ink);
+  background: var(--subtle);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  text-decoration: none;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+  box-shadow: none;
+}
+button:is([aria-busy='true'], [data-busy]) {
+  opacity: 1;
+  cursor: wait;
+}
+.icon-action[data-busy]::before {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes busy-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  .icon-action[data-busy]::before {
+    animation: busy-turn 0.8s linear infinite;
+  }
+}
+
+.token-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  color: var(--ink);
+  font: 600 0.875rem/1.4 var(--ui);
+  list-style: none;
+  cursor: pointer;
+}
+.token-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.token-disclosure > summary::after {
+  content: 'Manage' / '';
+  margin-inline-start: auto;
+  padding: 0.5rem 1rem;
+  border-radius: var(--action-radius);
+  background: var(--quiet-fill);
+  color: var(--ink);
+  font: var(--action-font);
+}
+.token-disclosure > summary:hover::after {
+  background: var(--quiet-hover);
+}
+.token-disclosure[open] > summary::after {
+  content: 'Done' / '';
+}
+
+/* Shared inline text-link treatment */
+:where(p:not(.connection-links), li, dd) a:not(.button) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--link-offset);
+}
+:where(p:not(.connection-links), li, dd) a:not(.button):is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+:where(p, li, dd) a:focus-visible {
+  border-radius: 0.125rem;
+  outline-offset: 3px;
+}
+
+/* Receipt labels stay legible without colour. */
+:where(.artifact-status, .token-badge, .default-address, .file-tag) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--action-radius);
+  background: var(--subtle);
+  color: var(--ink-soft);
+  font: 500 0.75rem/1.25 var(--ui);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+:where(.artifact-status, .token-badge)[data-state='submitting'],
+:where(.artifact-status, .token-badge)[data-state='unknown'] {
+  border-style: dashed;
+  border-color: var(--control-line-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+:where(.artifact-status, .token-badge)[data-state='submitted'],
+:where(.artifact-status, .token-badge)[data-state='active'],
+.default-address {
+  background: var(--subtle);
+  color: var(--ink);
+}
+:where(.artifact-status)[data-state='rejected'] {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background: var(--subtle);
+  color: var(--ink);
+  font-weight: 600;
+}
+.file-tag--warn {
+  background: var(--warn-bg);
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.consent-host {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--inset);
+  color: var(--ink);
+  font: 500 0.875rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --stage: #1e1e20;
+    --paper: #131314;
+    --surface: #131314;
+    --inset: #1c1c1e;
+    --field: #1a1a1c;
+    --subtle: #28282a;
+    --line: #303032;
+    --control-line: #4b4b4f;
+    --control-line-strong: #8f8f94;
+    --ink: #f4f4f4;
+    --ink-soft: #d2d2d4;
+    --muted: #a4a4a9;
+    --primary: #f4f4f4;
+    --primary-hover: #ffffff;
+    --primary-press: #d8d8da;
+    --action-on-primary: var(--carbon);
+    --tint: #ffffff;
+    --focus: #a0a0a5;
+    --warn-bg: var(--inset);
+    --field-edge: #88888d;
+    --dialog-shadow: 0 22px 55px -12px #000b;
+  }
+  .wordmark img,
+  .brand img {
+    filter: invert(1);
+  }
+  .file-tag--warn {
+    border-color: var(--control-line);
+  }
+}
+
+.artifact-status[data-state='submitted'],
+.token-badge[data-state='active'] {
+  color: var(--ink);
+  background: var(--subtle);
+}
+.artifact-status[data-state='submitting'] {
+  color: var(--ink);
+}
+.artifact-status[data-state='unknown'] {
+  color: var(--ink-soft);
+  background: var(--warn-bg);
+}
+:where(button, summary, a, input, textarea, select) {
+  scroll-margin-block: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  :root :is(button, a, summary, input, textarea, select) {
+    transition: none;
+  }
+  :root :is(button, a.button, .cta-primary, .cta-secondary):active {
+    translate: none;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  [aria-current],
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  button:disabled {
+    opacity: 1;
+  }
+}
+
+/* A live cover, drawn like the finished one. */
+.cover-sketch {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  background: #161617;
+  color: #ffffff;
+}
+.cover-sketch svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+.sketch-title,
+.sketch-author {
+  display: block;
+  margin-inline: 8%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sketch-title {
+  max-height: 78cqi;
+  margin-top: 8.5cqi;
+  padding-bottom: 0.12em;
+  font: 600 15.3cqi/1.04 var(--reading);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sketch-title:empty::before {
+  content: 'Book title';
+  color: #8e8e93;
+}
+/* Before there is a title, the art waits in the dark. */
+.cover-sketch:has(.sketch-title:empty) svg {
+  fill: #48484b;
+}
+.sketch-author {
+  margin-top: 2cqi;
+  font: 600 max(3.4cqi, 0.5rem) / 1.3 var(--reading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cover-sketch.is-plain {
+  background: #ffffff;
+  color: #141414;
+  box-shadow: inset 0 0 0 1px #bdbdc0;
+}
+.cover-sketch.is-plain svg {
+  display: none;
+}
+
+/* How the book looks: plain, or another drawing. */
+.look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-top: 0.75rem;
+}
+.look .plain-button {
+  margin-inline: -0.625rem;
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--target);
+  color: var(--ink);
+  font: 500 var(--type-small) / 1.3 var(--ui);
+  cursor: pointer;
+}
+.check input[type='checkbox'] {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Footer */
+.site-footer {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.5rem 2rem;
+  border-top: var(--rule);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+.legal {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--muted);
+  font: 400 0.8125rem/1.55 var(--ui);
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The sketch becomes the finished book. Only the cover moves; the page changes at once. */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-old(root) {
+    display: none;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  ::view-transition-group(book) {
+    animation-duration: var(--travel);
+    animation-timing-function: var(--ease-out);
+  }
+  /* Disclosures open to their real height where the browser can measure it. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.5rem;
+    transition:
+      block-size var(--settle) var(--ease-out),
+      content-visibility var(--settle) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}

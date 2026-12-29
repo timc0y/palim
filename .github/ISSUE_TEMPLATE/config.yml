@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/timc0y/palim/security/advisories/new
+    about: Never post vulnerabilities, manuscripts, addresses or tokens in a public issue.
+  - name: Help with a missing book or sign-in code
+    url: https://palim.pages.dev/status
+    about: Kindle setup, delivery and sign-in help.

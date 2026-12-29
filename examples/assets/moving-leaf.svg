@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="588" viewBox="0 0 1200 588">
+  <defs>
+    <g id="leaf">
+      <path d="M-84 73C-121-32-35-79 106-114C77-82 104-32 66 25C38 66-25 92-84 73Z" fill="#30332f"/>
+      <path d="M-84 73C-18 31 4-18 106-114C77-82 104-32 66 25C38 66-25 92-84 73Z" fill="#62675f"/>
+      <path d="M-112 114Q-100 91-83 72" fill="none" stroke="#30332f" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-83 72Q-12 21 87-93M-57 51Q-70 23-55-15M-57 51Q-21 52 11 43M-23 23Q-32-12-11-49M-23 23Q22 24 59-5M15-16Q10-39 31-70M15-16Q54-21 73-49" stroke="#e9ebe4" stroke-width="4" fill="none"/>
+    </g>
+    <g id="frame">
+      <rect x="-188" y="-188" width="376" height="376" rx="12" fill="#f0f1ed"/>
+      <path d="M-162-114v-48h48M114-162h48v48M162 114v48h-48M-114 162h-48v-48" stroke="#888b83" stroke-width="5" fill="none"/>
+    </g>
+    <filter id="slow" x="-60%" width="220%"><feGaussianBlur stdDeviation="26 0.4"/></filter>
+    <filter id="medium" x="-60%" width="220%"><feGaussianBlur stdDeviation="13 0.4"/></filter>
+    <filter id="fast" x="-60%" width="220%"><feGaussianBlur stdDeviation="6.5 0.4"/></filter>
+  </defs>
+  <rect width="1200" height="588" fill="#fff"/>
+  <g font-family="Manrope, sans-serif" fill="#20221f" text-anchor="middle">
+    <text x="600" y="68" font-size="58" font-weight="800">One leaf, three shutter speeds</text>
+    <g transform="translate(200 300)"><use href="#frame"/><use href="#leaf" filter="url(#slow)"/></g>
+    <g transform="translate(600 300)"><use href="#frame"/><use href="#leaf" filter="url(#medium)"/></g>
+    <g transform="translate(1000 300)"><use href="#frame"/><use href="#leaf" filter="url(#fast)"/></g>
+    <g font-size="54" font-weight="600">
+      <text x="200" y="561">1/125 s</text>
+      <text x="600" y="561">1/250 s</text>
+      <text x="1000" y="561">1/500 s</text>
+    </g>
+  </g>
+</svg>

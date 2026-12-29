@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Status and help · Palim</title>
+    <meta
+      name="description"
+      content="Check availability, get a sign-in code and set up Kindle delivery."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/Allo-Friendly-Latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/status.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="wrap nav">
+      <a class="wordmark" href="/" aria-label="Palim home"
+        ><img src="/icons/folio.svg" width="20" height="22" alt="" />Palim</a
+      >
+      <a class="nav-privacy" href="/app">Studio</a>
+    </header>
+    <main id="main-content" class="prose status-page" tabindex="-1">
+      <h1>Status &amp; help</h1>
+      <section class="status-panel" aria-labelledby="verdict">
+        <div class="status-check">
+          <div role="status">
+            <h2 id="verdict">Shared limits</h2>
+            <p id="checked">Enable JavaScript to check shared limits.</p>
+          </div>
+          <button type="button" id="refresh-status" class="secondary" hidden>Refresh</button>
+        </div>
+        <dl id="capacity"></dl>
+        <p class="status-note">
+          Everyone shares these limits, and <a href="/privacy#file-limits">each account</a> has its
+          own. Daily ones reset at midnight UTC. They don’t show whether Amazon has delivered a
+          book.
+        </p>
+      </section>
+      <div class="help">
+        <section>
+          <h2 id="kindle">Set up your Kindle</h2>
+          <ol>
+            <li>
+              In your Amazon account, open Personal Document Settings and find your Kindle’s Send to
+              Kindle address.
+            </li>
+            <li>Save that address in <a href="/app#studio-settings">Settings</a>.</li>
+            <li>
+              Copy your personal Palim sender from the same page. Add that exact address to Amazon’s
+              approved senders.
+            </li>
+            <li>Choose a book and send it once.</li>
+          </ol>
+        </section>
+        <section>
+          <h2 id="missing">Book hasn’t arrived?</h2>
+          <ul>
+            <li>
+              “Submitted” means the email provider accepted it. Amazon can take hours to import it.
+            </li>
+            <li>Check your Kindle library and any email from Amazon, then sync your device.</li>
+            <li>If the status is unknown, check your library before you send another copy.</li>
+            <li>Check that Amazon’s approved senders include your exact Palim sender.</li>
+            <li>“Not accepted” means the email itself was refused. The receipt says what to do.</li>
+          </ul>
+        </section>
+        <section>
+          <h2 id="codes">Missing a sign-in code?</h2>
+          <ul>
+            <li>Check the spelling of your email address, then your spam folder.</li>
+            <li>Use the newest code. Each one lasts five minutes.</li>
+            <li>Wait a minute before asking for another. Each inbox can have five a day.</li>
+            <li>
+              If new accounts are paused, existing readers can still sign in while codes remain.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>No Kindle?</h2>
+          <p>
+            Make a book and download the EPUB to read anywhere. Save your copy within 24 hours. To
+            see one first, <a href="/sample.epub" download>download the sample</a>.
+          </p>
+        </section>
+        <section>
+          <h2>Still stuck?</h2>
+          <p><a href="/privacy#rights">Get help or report abuse</a>.</p>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <nav class="footer-links" aria-label="Palim links">
+        <a href="/status">Status &amp; help</a
+        ><a class="privacy" href="/privacy">Privacy &amp; terms</a
+        ><a href="https://github.com/timc0y/palim" rel="noreferrer">Source code</a>
+      </nav>
+      <p class="legal">
+        Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
+        Palim is independent open-source software. It is not made, endorsed or sponsored by Amazon.
+      </p>
+    </footer>
+  </body>
+</html>

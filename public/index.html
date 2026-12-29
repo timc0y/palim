@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Palim — Chat to book.</title>
+    <meta
+      name="description"
+      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+    />
+    <link rel="canonical" href="https://palim.pages.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Palim" />
+    <meta property="og:title" content="Palim — Chat to book." />
+    <meta
+      property="og:description"
+      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+    />
+    <meta property="og:url" content="https://palim.pages.dev/" />
+    <meta property="og:image" content="https://palim.pages.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Palim — Chat to book. The black cover of One stop of light."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Palim — Chat to book." />
+    <meta
+      name="twitter:description"
+      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Palim — Chat to book. The black cover of One stop of light."
+    />
+    <meta name="twitter:image" content="https://palim.pages.dev/og.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/kindle.css" />
+    <link
+      rel="preload"
+      href="/fonts/Allo-Friendly-Latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="module" src="/kindle.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#publishing-desk">Skip to content</a>
+
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/"
+          ><img src="/icons/folio.svg" width="20" height="22" alt="" />Palim</a
+        >
+        <nav class="top-nav" aria-label="Primary">
+          <a href="/app#create-panel">Studio</a>
+          <a href="https://github.com/timc0y/palim" rel="noreferrer">GitHub</a>
+        </nav>
+      </header>
+
+      <main id="page" class="home" tabindex="-1">
+        <section class="hero" aria-labelledby="publishing-desk">
+          <div class="hero-copy">
+            <h1 id="publishing-desk" tabindex="-1">Chat to book.</h1>
+            <p>
+              Turn a chat, or your own writing, into an illustrated book for your Kindle. Every
+              title draws its own cover.
+            </p>
+            <div class="try" id="covers-try">
+              <label for="try-title">Give it a title</label>
+              <input
+                id="try-title"
+                dir="auto"
+                autocomplete="off"
+                enterkeyhint="done"
+                maxlength="80"
+                value="The long winter"
+              />
+              <div class="look">
+                <label class="check"
+                  ><input type="checkbox" id="try-plain" />Plain, no drawings</label
+                >
+                <button type="button" class="plain-button" id="try-shuffle">
+                  Try another drawing
+                </button>
+              </div>
+            </div>
+            <a class="cta-primary" id="try-make" href="/app#create-panel">Make this book</a>
+          </div>
+          <div class="hero-cover" id="try-cover">
+            <img
+              src="/images/covers/winter.png"
+              width="1200"
+              height="1600"
+              fetchpriority="high"
+              alt="Cover of The long winter, drawn in white dots on black."
+            />
+            <div class="cover-sketch" aria-hidden="true" hidden>
+              <strong class="sketch-title" dir="auto"></strong>
+              <span class="sketch-author"></span>
+              <svg viewBox="0 0 1200 1600"><path /></svg>
+            </div>
+          </div>
+        </section>
+
+        <section class="sample" id="sample" tabindex="-1" aria-labelledby="sample-title">
+          <div class="sample-ask" data-copy-group>
+            <h2 id="sample-title">One request, one book</h2>
+            <p id="chat-prompt" data-copy-source>
+              Make me a short Kindle field guide to shutter speed. Illustrate how exposure works,
+              give me a three-shot exercise and send it to my Kindle.
+            </p>
+            <div class="sample-actions">
+              <button
+                class="secondary"
+                type="button"
+                data-copy
+                data-copy-label="Example prompt"
+                id="copy-prompt"
+                aria-labelledby="copy-prompt sample-title"
+                aria-describedby="prompt-feedback"
+                hidden
+              >
+                Copy
+              </button>
+              <a class="quiet-link" href="/sample.epub" download="one-stop-of-light.epub"
+                >Download the book</a
+              >
+            </div>
+            <p class="line__feedback sr-only" id="prompt-feedback" role="status"></p>
+          </div>
+          <figure class="book-frame" aria-label="Preview of an illustrated Palim Kindle edition">
+            <div class="book-spread">
+              <div class="book-page book-page--cover">
+                <img
+                  class="book-cover-art"
+                  src="/images/landing-cover.png"
+                  width="1200"
+                  height="1600"
+                  alt="Cover of One stop of light, a field guide to shutter speed and exposure."
+                />
+                <div class="book-jacket">
+                  <strong>One stop of light</strong>
+                  <span>A field guide to shutter speed and exposure</span>
+                </div>
+              </div>
+
+              <div class="book-page book-page--chapter">
+                <div class="book-excerpts" aria-live="polite" aria-atomic="true">
+                  <section id="excerpt-one">
+                    <img
+                      class="book-opener"
+                      src="/images/sample/opener-1.png"
+                      width="1200"
+                      height="300"
+                      alt=""
+                    />
+                    <p class="book-chapter-kicker">Chapter 1 of 3</p>
+                    <h2 class="book-chapter-heading">Choose what moves</h2>
+                    <p class="book-prose">
+                      A cyclist crosses a patch of evening light. You want a sharp rider against a
+                      quiet background. Start with the movement: how much blur belongs in this
+                      picture?
+                    </p>
+                    <figure class="book-diagram">
+                      <img
+                        src="/images/sample/shutter-times.png"
+                        alt="Relative light doubles from one at 1/500 second, to two at 1/250, to four at 1/125."
+                        width="1200"
+                        height="711"
+                        loading="lazy"
+                      />
+                      <figcaption>
+                        Double the exposure time and you let in twice as much light at the same
+                        aperture.
+                      </figcaption>
+                    </figure>
+                  </section>
+                  <section id="excerpt-two">
+                    <img
+                      class="book-opener"
+                      src="/images/sample/opener-2.png"
+                      width="1200"
+                      height="300"
+                      alt=""
+                    />
+                    <p class="book-chapter-kicker">Chapter 2 of 3</p>
+                    <h2 class="book-chapter-heading">Exchange one stop</h2>
+                    <p class="book-prose">
+                      Your starting exposure is <strong>f/8 at 1/250 second, ISO 200</strong>. You
+                      choose 1/500 for the rider. The time halves. You have given up one stop of
+                      light.
+                    </p>
+                    <figure class="book-diagram">
+                      <img
+                        src="/images/sample/light-path.png"
+                        alt="Two nominal equivalent exposures at fixed ISO: f/8 at 1/250 second, and a larger f/5.6 opening at 1/500 second. The opening area doubles as the exposure time halves."
+                        width="1200"
+                        height="982"
+                        loading="lazy"
+                      />
+                      <figcaption>
+                        At f/5.6, you get about the same exposure in half the time.
+                      </figcaption>
+                    </figure>
+                  </section>
+                  <section id="excerpt-three">
+                    <img
+                      class="book-opener"
+                      src="/images/sample/opener-3.png"
+                      width="1200"
+                      height="300"
+                      alt=""
+                    />
+                    <p class="book-chapter-kicker">Chapter 3 of 3</p>
+                    <h2 class="book-chapter-heading">Make three frames</h2>
+                    <p class="book-prose">
+                      Find a subject moving across your view, such as leaves in the wind. Work from
+                      a safe, steady position and keep your framing and the light as consistent as
+                      possible.
+                    </p>
+                    <figure class="book-diagram">
+                      <img
+                        src="/images/sample/moving-leaf.png"
+                        alt="The same leaf appears blurred at 1/125 second. Its outline becomes clearer at 1/250 and the veins are most distinct at 1/500."
+                        width="1200"
+                        height="588"
+                        loading="lazy"
+                      />
+                      <figcaption>
+                        Take the same shot at 1/125, 1/250 and 1/500 second. Compare the edge of the
+                        leaf.
+                      </figcaption>
+                    </figure>
+                  </section>
+                </div>
+                <fieldset class="book-running-foot">
+                  <legend class="sr-only">Choose a chapter excerpt</legend>
+                  <label
+                    ><input
+                      type="radio"
+                      name="excerpt"
+                      aria-controls="excerpt-one"
+                      aria-label="1. Choose what moves"
+                      checked
+                    /><span>1</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      name="excerpt"
+                      aria-controls="excerpt-two"
+                      aria-label="2. Exchange one stop"
+                    /><span>2</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      name="excerpt"
+                      aria-controls="excerpt-three"
+                      aria-label="3. Make three frames"
+                    /><span>3</span></label
+                  >
+                </fieldset>
+              </div>
+            </div>
+          </figure>
+        </section>
+
+        <section class="starts" aria-labelledby="starts-title">
+          <h2 class="sr-only" id="starts-title">Three ways to start</h2>
+          <ul>
+            <li id="mcp-dock" tabindex="-1">
+              <h3>From a chat</h3>
+              <div>
+                <p>
+                  Add this address to your agent’s settings, then ask it for a book. If it can run
+                  on a schedule, ask for the news every morning.
+                  <a href="https://github.com/timc0y/palim#connect-an-agent" rel="noreferrer"
+                    >Connection guide</a
+                  >
+                </p>
+                <div class="line" data-copy-group>
+                  <span class="line__label" id="mcp-label">MCP path on this site</span>
+                  <pre
+                    class="line__commands"
+                    data-copy-source
+                    aria-labelledby="mcp-label"
+                  ><code id="mcp-address">/mcp</code></pre>
+                  <button
+                    class="line__copy"
+                    data-copy
+                    data-copy-label="MCP address"
+                    id="copy-mcp"
+                    aria-labelledby="copy-mcp mcp-label"
+                    aria-describedby="mcp-copy-feedback"
+                    type="button"
+                    hidden
+                  >
+                    Copy
+                  </button>
+                  <p id="mcp-copy-feedback" class="line__feedback sr-only" role="status"></p>
+                </div>
+                <details class="connect__body">
+                  <summary>Using Codex?</summary>
+                  <div class="line" data-copy-group>
+                    <span class="line__label" id="codex-label">Run these in your terminal</span>
+                    <pre
+                      class="line__commands"
+                      data-copy-source
+                      aria-label="Codex installation commands"
+                    ><code><span class="command">codex plugin marketplace add timc0y/palim --ref main</span>
+<span class="command">codex plugin add palim@palim</span></code></pre>
+                    <button
+                      class="line__copy"
+                      data-copy
+                      data-copy-label="Codex commands"
+                      id="copy-codex"
+                      aria-labelledby="copy-codex codex-label"
+                      aria-describedby="codex-copy-feedback"
+                      type="button"
+                      hidden
+                    >
+                      Copy
+                    </button>
+                    <p id="codex-copy-feedback" class="line__feedback sr-only" role="status"></p>
+                  </div>
+                  <div class="connect__links">
+                    <a class="connect__guide" href="/palim-plugin.zip" download
+                      >Download the plugin<span class="plugin-host"> for palim.pages.dev</span></a
+                    >
+                  </div>
+                </details>
+              </div>
+            </li>
+            <li>
+              <h3>From your writing</h3>
+              <div>
+                <p>Paste a draft. Each heading becomes a chapter, with a cover and contents.</p>
+                <a class="cta-secondary" href="/app#create-panel">Open the editor</a>
+              </div>
+            </li>
+            <li>
+              <h3>From a finished file</h3>
+              <div>
+                <p>Send an EPUB or PDF you already have. Palim doesn’t change a thing.</p>
+                <a class="cta-secondary" href="/app#upload-panel">Forward a file</a>
+              </div>
+            </li>
+          </ul>
+          <p class="starts-note">
+            Private by default. Files are deleted after 24 hours. No trackers. Open source.
+            <a href="/privacy#protection">How your files are protected</a>.<br />
+            Free, with two new books and three sends a day.
+            <a href="/status#kindle">Set up your Kindle</a> before your first send.
+          </p>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <nav class="footer-links" aria-label="Palim links">
+          <a href="/status">Status &amp; help</a
+          ><a class="privacy" href="/privacy">Privacy &amp; terms</a
+          ><a href="https://github.com/timc0y/palim" rel="noreferrer">Source code</a>
+        </nav>
+        <p class="legal">
+          Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
+          Palim is independent open-source software. It is not made, endorsed or sponsored by
+          Amazon.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>
