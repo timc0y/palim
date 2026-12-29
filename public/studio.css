@@ -294,7 +294,7 @@ body:not(.signed-in) :is(.workspace-heading, .signin-panel) {
   }
   .signin-art img {
     display: block;
-    background: #161617;
+    background: #000000;
     width: min(72%, 19.5rem);
     height: auto;
   }

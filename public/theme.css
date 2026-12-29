@@ -666,7 +666,7 @@ button:is([aria-busy='true'], [data-busy]) {
   width: 100%;
   aspect-ratio: 3/4;
   overflow: hidden;
-  background: #161617;
+  background: #000000;
   color: #ffffff;
 }
 .cover-sketch svg {

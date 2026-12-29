@@ -16,6 +16,7 @@ export const LIMITS = Object.freeze({
   retention: 86400,
   receiptRetention: 35 * 86400,
   uploads: 6,
+  checks: 12,
   loginResendSeconds: 60,
   loginDaily: 200,
   loginMonthly: 4000,
@@ -25,6 +26,7 @@ export const LIMITS = Object.freeze({
   globalMonthly: 10000,
   globalRenderDaily: 300,
   globalUploadDaily: 500,
+  globalCheckDaily: 900,
   assetsTotal: 8 * 1024 * 1024,
   linkSeconds: 900,
   operationsRetention: 2 * 86400,
@@ -38,12 +40,11 @@ const text = (max: number) =>
       'Invalid XML character',
     );
 const label = (max: number) =>
-  text(max)
-    .min(1)
-    .refine((s) => s.trim().length > 0, 'Must not be blank');
+  text(max).refine((s) => s.trim().length > 0, 'Write something here; a space is not enough');
 const id = z.string().regex(/^[a-z][a-z0-9-]{0,47}$/);
 const source = z
   .object({
+    id: id.optional().describe('A short name for this source. Cite it in the text as [@id].'),
     title: label(240),
     url: z.url().refine((s) => {
       const u = new URL(s);
@@ -55,14 +56,25 @@ const source = z
 
 const numericPin = z
   .object({
-    at: z.number().finite(),
+    at: z
+      .number()
+      .finite()
+      .describe(
+        'In a plot, which sample to mark: 0 is the first value, 1 the second. In a trace, a time in its unit.',
+      ),
     note: label(160),
-    series: z.number().int().min(0).max(5).optional(),
+    series: z
+      .number()
+      .int()
+      .min(0)
+      .max(5)
+      .optional()
+      .describe('In a plot, which series to mark. 0 is the first.'),
   })
   .strict();
 const namedPin = z
   .object({
-    at: label(48),
+    at: label(60).describe('The node id in a graph, or the field label in an anatomy.'),
     note: label(160),
   })
   .strict();
@@ -75,12 +87,19 @@ const threshold = z
 
 const figureBase = {
   id,
-  alt: label(600),
-  caption: label(1000),
+  alt: label(600).describe('What the figure shows, for someone who cannot see it.'),
+  caption: label(1000).describe('What to notice, in a sentence.'),
   footnote: text(600).optional(),
 };
 // Only the primitive plates can rotate 90deg; mermaid, bars and raster images cannot.
-const widePlate = { wide: z.boolean().optional() };
+const widePlate = {
+  wide: z
+    .boolean()
+    .optional()
+    .describe(
+      'Turn a crowded drawing on its side to fill a page. The reader has to turn the book.',
+    ),
+};
 
 const tableCell = z.union([
   text(120),
@@ -112,12 +131,14 @@ export const FigureSchema = z.discriminatedUnion('kind', [
     .object({
       ...figureBase,
       kind: z.literal('bars'),
-      unit: label(60),
+      unit: label(60).describe(
+        'Shown above the bars. Start it with £, $, € or ¥ to mark each value.',
+      ),
       data: z
         .array(z.object({ label: label(60), value: z.number().finite().nonnegative() }).strict())
         .min(1)
         .max(8),
-      source: label(1000),
+      source: label(1000).describe('Where the numbers come from. It may cite [@id].'),
     })
     .strict(),
   z.object({ ...figureBase, kind: z.literal('image'), assetId: z.uuid() }).strict(),
@@ -126,8 +147,16 @@ export const FigureSchema = z.discriminatedUnion('kind', [
       ...figureBase,
       ...widePlate,
       kind: z.literal('plot'),
-      xLabels: z.array(label(40)).min(2).max(12).optional(),
-      yUnit: label(40).optional(),
+      xLabels: z
+        .array(label(40))
+        .min(2)
+        .max(12)
+        .optional()
+        .describe(
+          'Spread evenly from the first value to the last, so there can be fewer than values.',
+        ),
+      xUnit: label(40).optional().describe('What runs along the bottom, such as Temperature, °C.'),
+      yUnit: label(40).optional().describe('What the height shows, such as % of top speed.'),
       yRange: z.tuple([z.number().finite(), z.number().finite()]).optional(),
       series: z
         .array(
@@ -196,7 +225,6 @@ export const FigureSchema = z.discriminatedUnion('kind', [
       ...figureBase,
       ...widePlate,
       kind: z.literal('graph'),
-      layout: z.enum(['flow', 'tree', 'ring']).default('flow'),
       nodes: z
         .array(
           z
@@ -204,7 +232,6 @@ export const FigureSchema = z.discriminatedUnion('kind', [
               id: label(48),
               label: label(48),
               emphasis: z.enum(['normal', 'terminal', 'muted']).optional(),
-              lane: z.number().int().min(-2).max(2).optional(),
             })
             .strict(),
         )
@@ -251,6 +278,12 @@ export const FigureSchema = z.discriminatedUnion('kind', [
       kind: z.literal('trace'),
       unit: label(24).default('ms'),
       total: z.number().finite().positive().optional(),
+      show: z
+        .enum(['length', 'range'])
+        .default('length')
+        .describe(
+          'What to print beside each bar: how long it lasts, or where it starts and ends, such as 12–18.',
+        ),
       lanes: z
         .array(
           z
@@ -259,7 +292,9 @@ export const FigureSchema = z.discriminatedUnion('kind', [
               start: z.number().finite().nonnegative(),
               duration: z.number().finite().positive(),
               style: z.enum(['solid', 'outline', 'muted']).optional(),
-              note: label(40).optional(),
+              note: label(40)
+                .optional()
+                .describe('A few words under the bar. Its length or range is already printed.'),
             })
             .strict(),
         )
@@ -426,7 +461,9 @@ export const BookSchema = z
         z
           .object({
             title: label(160),
-            markdown: label(50_000),
+            markdown: label(50_000).describe(
+              'The chapter in Markdown, without its title. Cite a source as [@id], a note as [^id], and place a figure alone on a line as ![description](figure:id).',
+            ),
             footnotes: z.array(chapterFootnote).max(24).optional(),
           })
           .strict(),
@@ -445,6 +482,9 @@ export const BookSchema = z
       });
     if (new Set(v.figures.map((f) => f.id)).size !== v.figures.length)
       ctx.addIssue({ code: 'custom', message: 'Figure IDs must be unique.' });
+    const named = v.sources.flatMap(({ id }) => id ?? []);
+    if (new Set(named).size !== named.length)
+      ctx.addIssue({ code: 'custom', message: 'Source IDs must be unique.' });
   });
 export type Book = z.infer<typeof BookSchema>;
 export type Figure = z.infer<typeof FigureSchema>;

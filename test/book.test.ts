@@ -146,11 +146,11 @@ test('Mermaid and data charts render with captions and no remote resources', asy
   assert.match(await zip.file('EPUB/chapter-1.xhtml')!.async('text'), /figcaption/);
   assert.match(
     await zip.file('EPUB/chapter-1.xhtml')!.async('text'),
-    /class="figure-number">Figure 1\.<\/a>/,
+    /class="figure-number">Figure 1\.<\/span>/,
   );
   assert.match(
     await zip.file('EPUB/chapter-1.xhtml')!.async('text'),
-    /class="figure-number">Figure 2\.<\/a>/,
+    /class="figure-number">Figure 2\.<\/span>/,
   );
 });
 test('unused and duplicate figures fail clearly', async () => {
@@ -416,7 +416,7 @@ test('a title always draws the same cover art, and another title draws something
   assert.equal(coverArt('Night trains', 1500), '');
 });
 
-test('each chapter opens with its own transparent art, drawn from its title', async () => {
+test('each chapter opens with its own white-on-black art, drawn from its title', async () => {
   assert.notEqual(openerArt('Night trains'), openerArt('Garden diary'));
   const book = await buildBook({
     title: 'Two chapters',
@@ -434,7 +434,7 @@ test('each chapter opens with its own transparent art, drawn from its title', as
     // Decoration: it carries no information, so readers hear nothing for it.
     assert.match(page, new RegExp(`<img class="opener" src="opener-${n}.png" alt=""/>`));
     const png = await zip.file(`EPUB/opener-${n}.png`)!.async('uint8array');
-    assert.equal(png[25], 6, 'the page colour shows through');
+    assert.notEqual(png.length, 0);
   }
   assert.ok(book.preview.includes(openerArt('Garden diary')));
   assert.doesNotMatch(book.preview, /opener-\d\.png/);
@@ -569,11 +569,13 @@ test('a difficult book — long headings, wide tables, dense uncertainty plots �
   const chapter = await zip.file('EPUB/chapter-1.xhtml')!.async('text');
   // The long heading survives whole — truncated headings are lost meaning.
   assert.ok(chapter.includes(longHeading), 'long heading survives whole');
-  // Figures are raster plates, so column survival is the renderer's SVG contract;
-  // what packaging must prove is that both boundary figures rendered and carry
-  // their textual alternatives.
+  // The plot is a plate with a textual alternative. The table is text at any width.
   assert.ok(zip.file('EPUB/fig-dense.png'), 'dense plot rendered');
-  assert.ok(zip.file('EPUB/fig-wide.png'), 'wide table rendered');
+  for (const [column, cell] of wideRows.flatMap((row) => Array.from(row.entries())))
+    assert.ok(
+      chapter.includes(`<td data-label="col-${column}">${cell}</td>`),
+      'every cell is text beside its column name',
+    );
   assert.ok(chapter.includes('six-column boundary'), 'table alternative survives');
   assert.ok(chapter.includes('Six aligned series'), 'plot alternative survives');
 });
@@ -634,9 +636,9 @@ test('six visual primitives, wide 90deg plates, EPUB3 footnotes and Artifacts in
           nodes: [
             { id: 'in', label: 'in' },
             { id: 'parse', label: 'parse' },
-            { id: 'retry', label: 'retry', emphasis: 'muted', lane: -1 },
+            { id: 'retry', label: 'retry', emphasis: 'muted' },
             { id: 'pack', label: 'pack' },
-            { id: 'cache', label: 'cache', lane: 1 },
+            { id: 'cache', label: 'cache' },
             { id: 'done', label: 'done', emphasis: 'terminal' },
           ],
           edges: [
@@ -740,9 +742,12 @@ test('six visual primitives, wide 90deg plates, EPUB3 footnotes and Artifacts in
   }
   const nav = await zip.file('EPUB/nav.xhtml')!.async('text');
   parseXml(nav);
-  assert.match(nav, /epub:type="loi"/);
-  assert.match(nav, /href="chapter-1.xhtml#fig-throughput"/);
-  assert.match(nav, /href="chapter-1.xhtml#fig-engines"/);
+  assert.match(nav, /Figures in words/);
+  assert.match(nav, /href="figures.xhtml"/);
+  const words = await zip.file('EPUB/figures.xhtml')!.async('text');
+  parseXml(words);
+  assert.match(words, /id="values-throughput"/);
+  assert.match(words, /id="values-engines"/);
 
   const ch1 = await zip.file('EPUB/chapter-1.xhtml')!.async('text');
   parseXml(ch1);

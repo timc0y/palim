@@ -75,7 +75,13 @@ export class Store {
       .run();
     return this.user(id);
   }
-  async admit(owner: string, kind: 'render' | 'upload'): Promise<void> {
+  async admit(owner: string, kind: 'render' | 'upload' | 'check'): Promise<void> {
+    const { name, account, global } = {
+      // An account's own creation limit is on its row.
+      render: { name: 'book creation', account: 0, global: LIMITS.globalRenderDaily },
+      upload: { name: 'upload', account: LIMITS.uploads, global: LIMITS.globalUploadDaily },
+      check: { name: 'book check', account: LIMITS.checks, global: LIMITS.globalCheckDaily },
+    }[kind];
     const now = this.now();
     const floor = utcDay(now);
     const row = await this.db
@@ -94,16 +100,16 @@ export class Store {
         kind,
         floor,
         kind,
-        LIMITS.uploads,
+        account,
         kind,
         floor,
-        kind === 'render' ? LIMITS.globalRenderDaily : LIMITS.globalUploadDaily,
+        global,
       )
       .first();
     if (!row)
       throw new PalimError(
         'DAILY_LIMIT',
-        `The daily ${kind === 'render' ? 'book creation' : 'upload'} limit has been reached. Try again after midnight UTC. Files already on Shelf remain available until they expire.`,
+        `The daily ${name} limit has been reached. Try again after midnight UTC. Files already on Shelf remain available until they expire.`,
         429,
       );
   }

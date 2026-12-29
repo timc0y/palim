@@ -182,8 +182,8 @@ export function coverArt(title, top, turn = 0) {
   );
 }
 
-// Chapter openers are wide and low: a horizon above the chapter title, in black on the page.
-// Here y runs from 0 at the top of the strip to 1 on the horizon, and the value is ink.
+// Chapter openers are wide and low: a horizon above the chapter title, white on black like a cover.
+// Here y runs from 0 at the top of the strip to 1 on the horizon, and the value is light.
 export const OPENER = { width: 1200, height: 300 };
 const STRETCH = OPENER.width / OPENER.height;
 /** @type {typeof DRAWINGS} */
@@ -250,13 +250,30 @@ const OPENERS = [
 ];
 
 /**
- * The black dots of a chapter opener.
- * @param {string} title
+ * One turn per chapter, so no kind of drawing comes back until all the others have been used.
+ * @param {string[]} titles
  */
-export function openerArt(title) {
-  const ink = drawingFor(title, OPENERS);
+export function openerTurns(titles) {
+  /** @type {number[]} */
+  const kinds = [];
+  return titles.map((title) => {
+    const first = Math.floor(randomFrom(title)() * OPENERS.length);
+    let turn = 0;
+    while (kinds.slice(1 - OPENERS.length).includes((first + turn) % OPENERS.length)) turn++;
+    kinds.push((first + turn) % OPENERS.length);
+    return turn;
+  });
+}
+
+/**
+ * The white dots of a chapter opener.
+ * @param {string} title
+ * @param {number} [turn] Another drawing for the same title.
+ */
+export function openerArt(title, turn = 0) {
+  const light = drawingFor(title, OPENERS, turn);
   return dots(OPENER.width, OPENER.height, 6, (x, y) => {
     const down = y / OPENER.height;
-    return ease(down * 3.2) * ink(x / OPENER.width, down);
+    return ease(down * 3.2) * light(x / OPENER.width, down);
   });
 }

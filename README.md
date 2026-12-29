@@ -38,16 +38,17 @@ Add `https://palim.pages.dev/mcp` to your client, sign in, and ask:
 | **Codex**     | `codex plugin marketplace add timc0y/palim --ref main`, then `codex plugin add palim@palim`.                          |
 | **Any other** | Use the address with OAuth, or create a token in **Settings → Agent** and send it as `Authorization: Bearer <token>`. |
 
-| Tool                | What it does                                       |
-| ------------------- | -------------------------------------------------- |
-| `get_guide`         | How to write and structure a good book             |
-| `create_book`       | Builds an EPUB from a manuscript. Never sends mail |
-| `import_image`      | Adds a PNG or JPEG for a figure                    |
-| `list_destinations` | Your saved Kindles, by label                       |
-| `send_document`     | Sends one book or file to one of them              |
-| `get_delivery`      | What happened to a send                            |
-| `list_artifacts`    | Your recent files                                  |
-| `get_artifact`      | Fresh private links to one of them                 |
+| Tool                | What it does                                        |
+| ------------------- | --------------------------------------------------- |
+| `get_guide`         | How to write and structure a good book              |
+| `check_book`        | Reads a draft like an editor and shows its drawings |
+| `create_book`       | Builds an EPUB from a manuscript. Never sends mail  |
+| `import_image`      | Adds a PNG or JPEG for a figure                     |
+| `list_destinations` | Your saved Kindles, by label                        |
+| `send_document`     | Sends one book or file to one of them               |
+| `get_delivery`      | What happened to a send                             |
+| `list_artifacts`    | Your recent files                                   |
+| `get_artifact`      | Fresh private links to one of them                  |
 
 ## Run it
 

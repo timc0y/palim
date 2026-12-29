@@ -220,14 +220,25 @@ function plotTicks(low: number, high: number) {
     : [low, high];
 }
 
-function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
+function renderPlot(
+  figure: Extract<Figure, { kind: 'plot' }>,
+  language: string,
+): {
   svg: string;
   width: number;
   height: number;
 } {
-  const width = 960;
-  const labelW = Math.min(280, Math.max(120, ...figure.series.map((s) => labelWidth(s.label, 20))));
-  const padR = labelW + 70;
+  // A plate fills a phone's width, so a narrow one keeps its lettering readable.
+  const width = figure.wide ? 960 : 620;
+  // One line needs no label beside it: its name joins the heading and the plot takes the room.
+  const single = figure.series.length === 1;
+  const labelW = single
+    ? 0
+    : Math.min(
+        figure.wide ? 280 : 150,
+        Math.max(90, ...figure.series.map((s) => labelWidth(s.label, 20))),
+      );
+  const padR = single ? 32 : labelW + 70;
   const labels = figure.series
     .map((series, i) => {
       const lines = wrapLabel(series.label, 20, labelW);
@@ -235,7 +246,8 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
     })
     .sort((a, b) => b.end - a.end);
   const remaining = labels.reduce((sum, label) => sum + label.height, 0);
-  const units = figure.yUnit ? wrapLabel(figure.yUnit, 20, width - 64) : [];
+  const heading = [single && figure.series[0]!.label, figure.yUnit].filter(Boolean).join(' · ');
+  const units = heading ? wrapLabel(heading, 20, width - 64) : [];
   const padT = 32 + units.length * 30;
   const plotH = Math.max(260, remaining);
   const baseY = padT + plotH;
@@ -257,7 +269,7 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
     'Reduce the values or uncertainty in this plot.',
   );
   const ticks = plotTicks(minVal, maxVal);
-  const padL = Math.max(54, ...ticks.map((n) => labelWidth(String(n), 18) + 36));
+  const padL = Math.max(54, ...ticks.map((n) => labelWidth(amount(n, '', language), 18) + 36));
   const plotW = width - padL - padR;
   // Scale before subtracting if opposite extremes would overflow.
   const scale = Number.isFinite(maxVal - minVal) ? 1 : 2;
@@ -276,7 +288,7 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
   for (const tick of ticks) {
     const y = yOf(tick);
     marks.push(
-      `<text x="${padL - 22}" y="${y + 6}" text-anchor="end" font-size="18" fill="${MUTED}">${tick}</text>`,
+      `<text x="${padL - 22}" y="${y + 6}" text-anchor="end" font-size="18" fill="${MUTED}">${amount(tick, '', language)}</text>`,
     );
     if (y !== baseY)
       marks.push(
@@ -322,7 +334,7 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
     baseY,
   );
   const edge = padL + plotW;
-  for (const [index, { i, lines, end }] of labels.entries()) {
+  for (const [index, { i, lines, end }] of single ? [] : labels.entries()) {
     const y = yOf(end);
     const top = tops[index]!;
     const mid = top + labels[index]!.height / 2;
@@ -365,13 +377,20 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
     );
     axisBottom = Math.max(axisBottom, baseY + lines.length * 23 + 8);
   }
+  if (figure.xUnit)
+    for (const line of wrapLabel(figure.xUnit, 20, plotW)) {
+      axisBottom += 28;
+      marks.push(
+        `<text x="${padL + plotW / 2}" y="${axisBottom}" text-anchor="middle" font-size="20" font-weight="600" fill="${SOFT}">${e(line)}</text>`,
+      );
+    }
   for (const threshold of figure.thresholds ?? []) {
     axisBottom += 34;
     marks.push(
       `<path d="M24 ${axisBottom - 6}h40" stroke="${MUTED}" stroke-width="2" stroke-dasharray="5 5"/>`,
     );
     for (const [i, line] of wrapLabel(
-      `${threshold.label} · ${threshold.at}`,
+      `${threshold.label} · ${amount(threshold.at, figure.yUnit, language)}`,
       20,
       width - 110,
     ).entries()) {
@@ -382,126 +401,66 @@ function renderPlot(figure: Extract<Figure, { kind: 'plot' }>): {
   return annotatedPlate(marks, width, axisBottom + 22, figure.pins);
 }
 
-function renderGraph(figure: Extract<Figure, { kind: 'graph' }>): {
-  svg: string;
-  width: number;
-  height: number;
-} {
-  const width = 960;
-  const padX = 88;
-  const n = figure.nodes.length;
-  const coords = new Map<string, { x: number; y: number }>();
-
-  let height = 300;
-  if (figure.layout === 'ring') {
-    height = 380;
-    const cx = width / 2;
-    const cy = 180;
-    const rx = 280;
-    const ry = 115;
-    figure.nodes.forEach((node, i) => {
-      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
-      coords.set(node.id, {
-        x: Math.round(cx + Math.cos(angle) * rx),
-        y: Math.round(cy + Math.sin(angle) * ry),
-      });
-    });
-  } else {
-    const laneSet = new Set(figure.nodes.map((node) => node.lane ?? 0));
-    const lanes = [...laneSet].sort((a, b) => a - b);
-    const laneCenter = 155;
-    const laneStep = 96;
-    const mainNodes = figure.nodes.filter((node) => (node.lane ?? 0) === 0);
-    const cols = Math.max(mainNodes.length, 2);
-    const stepX = (width - padX * 2) / Math.max(cols - 1, 1);
-    const mainIdx = new Map<string, number>();
-    mainNodes.forEach((node, idx) => mainIdx.set(node.id, idx));
-
-    figure.nodes.forEach((node, i) => {
-      const lane = node.lane ?? 0;
-      const col =
-        lane === 0
-          ? (mainIdx.get(node.id) ?? i)
-          : Math.min(cols - 1, Math.max(0.5, (i / Math.max(n - 1, 1)) * (cols - 1)));
-      const y = laneCenter + lane * laneStep;
-      coords.set(node.id, { x: Math.round(padX + col * stepX), y: Math.round(y) });
-    });
-    const ys = [...coords.values()].map((c) => c.y);
-    const minY = Math.min(...ys);
-    const shiftY = minY < 76 ? 76 - minY : 0;
-    if (shiftY) {
-      for (const c of coords.values()) c.y += shiftY;
-    }
-    const maxY = Math.max(...[...coords.values()].map((c) => c.y));
-    height = Math.max(260, maxY + (lanes.length > 1 ? 82 : 90));
-  }
-
-  const marks: string[] = [];
-  for (const edge of figure.edges) {
-    // The schema rejects edges and pins that reference missing nodes.
-    const a = coords.get(edge.from)!;
-    const b = coords.get(edge.to)!;
-    const dash = edge.style === 'dashed' ? ' stroke-dasharray="6 5"' : '';
-    const stroke = edge.style === 'dashed' ? MUTED : INK;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const radius =
-      figure.nodes.find((node) => node.id === edge.to)!.emphasis === 'terminal' ? 22 : 18;
-    // End each curve at the rim, with the arrow aligned to the final tangent.
-    const bend = dx && dy ? Math.sign(dx) * Math.min(60, Math.abs(dy) / 2) : 0;
-    const cx = (a.x + b.x) / 2;
-    const cy = (a.y + b.y) / 2 - bend;
-    const loop = edge.from === edge.to;
-    const angle = loop ? Math.PI * 0.75 : Math.atan2(b.y - cy, b.x - cx);
-    const x = Math.round(b.x - radius * Math.cos(angle));
-    const y = Math.round(b.y - radius * Math.sin(angle));
-    const path = loop
-      ? `M${a.x - 12} ${a.y - 12} c-48 -57 72 -57 ${x - a.x + 12} ${y - a.y + 12}`
-      : `M${a.x} ${a.y} Q${cx} ${cy} ${x} ${y}`;
-    marks.push(
-      `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="3"${dash}/>`,
-      `<path transform="translate(${x} ${y}) rotate(${Math.round((angle * 180) / Math.PI)})" d="M-13 -7L0 0L-13 7Z" fill="${stroke}"/>`,
-    );
-    if (edge.label) {
-      const tx = Math.round(cx);
-      const ty = loop ? a.y - 60 : Math.round(cy + bend / 2);
-      const lines = wrapLabel(edge.label, 20, Math.min(320, 2 * Math.min(tx, width - tx) - 24));
-      for (const [j, line] of lines.entries()) {
-        const w = labelWidth(line, 20) + 12;
-        const baseline = Math.max(24, ty - 12 - 25 * (lines.length - 1)) + 25 * j;
-        marks.push(
-          `<rect x="${tx - w / 2}" y="${baseline - 19}" width="${w}" height="24" fill="${FIELD}"/>`,
-          `<text x="${tx}" y="${baseline}" text-anchor="middle" font-size="20" fill="${SOFT}">${e(line)}</text>`,
-        );
-      }
-    }
-  }
-
-  for (const node of figure.nodes) {
-    const c = coords.get(node.id)!;
-    const stroke = node.emphasis === 'muted' ? MUTED : INK;
-    if (node.emphasis === 'terminal') {
-      marks.push(
-        `<circle cx="${c.x}" cy="${c.y}" r="20" fill="${FIELD}" stroke="${INK}" stroke-width="2.5"/>`,
-        `<circle cx="${c.x}" cy="${c.y}" r="12" fill="${INK}"/>`,
-      );
-    } else {
-      marks.push(
-        `<circle cx="${c.x}" cy="${c.y}" r="16" fill="${FIELD}" stroke="${stroke}" stroke-width="2.5"/>`,
-      );
-    }
-    const labelY = (node.lane ?? 0) < 0 ? c.y - 28 : c.y + 40;
-    marks.push(
-      `<text x="${c.x}" y="${labelY}" text-anchor="middle" font-size="20" font-weight="${node.emphasis === 'terminal' ? '700' : '500'}" fill="${stroke}">${e(node.label)}</text>`,
+function renderMermaid(source: string, id: string): string {
+  let svg: string;
+  try {
+    svg = render(source, { limit: 6000, maxEdges: 48 }).svg;
+  } catch {
+    throw new PalimError(
+      'INVALID_DIAGRAM',
+      `Figure ${id} could not render. Simplify or correct its Mermaid source.`,
     );
   }
+  const { width, height } = viewSize(svg);
+  invariant(
+    width <= 1600 && height <= 2400,
+    'FIGURE_TOO_DENSE',
+    `Figure ${id} is too large for comfortable reading. Split it into smaller views.`,
+  );
+  return svg;
+}
 
-  for (const [pIdx, p] of (figure.pins ?? []).entries()) {
-    const c = coords.get(p.at)!;
-    marks.push(pinBadge(c.x + (c.x < width / 2 ? -28 : 28), c.y - 20, pIdx));
-  }
+/** The size a drawing was laid out at, before it is scaled to the page. */
+export function viewSize(svg: string) {
+  const view = /viewBox="\S+ \S+ (\S+) ([^"\s]+)"/.exec(svg);
+  return { width: Number(view?.[1] ?? 0), height: Number(view?.[2] ?? 0) };
+}
 
-  return annotatedPlate(marks, width, height, figure.pins);
+// Labels are arbitrary text, so they are quoted and Mermaid's own marks are escaped.
+const mermaidText = (text: string) =>
+  `"${text.replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/`/g, "'").replace(/\s+/g, ' ')}"`;
+
+function renderGraph(figure: Extract<Figure, { kind: 'graph' }>) {
+  const at = new Map(figure.nodes.map((node, i) => [node.id, i]));
+  const badges = (id: string) =>
+    (figure.pins ?? []).flatMap((pin, i) => (pin.at === id ? [` (${i + 1})`] : [])).join('');
+  const source = [
+    `flowchart ${figure.wide ? 'LR' : 'TD'}`,
+    ...figure.nodes.map((node, i) => {
+      const label = mermaidText(node.label + badges(node.id));
+      return `  n${i}${node.emphasis === 'terminal' ? `([${label}])` : `[${label}]`}`;
+    }),
+    ...figure.edges.map((edge) => {
+      const label = edge.label ? `|${mermaidText(edge.label)}|` : '';
+      return `  n${at.get(edge.from)} ${edge.style === 'dashed' ? '-.->' : '-->'}${label} n${at.get(edge.to)}`;
+    }),
+    ...figure.nodes.flatMap((node, i) =>
+      node.emphasis === 'muted' ? [`  style n${i} stroke:${MUTED},color:${MUTED}`] : [],
+    ),
+  ].join('\n');
+  const svg = renderMermaid(source, figure.id);
+  const size = viewSize(svg);
+  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  // Notes need room to be read, even under a narrow diagram.
+  const width = Math.max(size.width, figure.pins?.length ? 460 : 0);
+  return annotatedPlate(
+    [
+      `<g transform="translate(${(width - size.width) / 2} 0)" font-size="16" fill="${INK}">${inner}</g>`,
+    ],
+    width,
+    size.height + (figure.pins?.length ? 12 : 0),
+    figure.pins,
+  );
 }
 
 function renderTrace(figure: Extract<Figure, { kind: 'trace' }>) {
@@ -556,7 +515,10 @@ function renderTrace(figure: Extract<Figure, { kind: 'trace' }>) {
   }
   y += 54;
   for (const lane of figure.lanes) {
-    const duration = String(lane.duration);
+    const duration =
+      figure.show === 'range'
+        ? `${lane.start}–${Number((lane.start + lane.duration).toPrecision(12))}`
+        : String(lane.duration);
     const room = span - labelWidth(duration, 24) - 24;
     const lines = wrapLabel(lane.label, 26, room < span / 2 ? span : room);
     for (const line of lines) {
@@ -575,7 +537,9 @@ function renderTrace(figure: Extract<Figure, { kind: 'trace' }>) {
     );
     for (const point of thresholds)
       marks.push(
-        `<path d="M${x(point.at)} ${y - 5}v28" stroke="${INK}" stroke-width="2" stroke-dasharray="4 3"/>`,
+        // A pale edge keeps the line visible where it crosses a solid bar.
+        `<path d="M${x(point.at)} ${y - 5}v28" stroke="${FIELD}" stroke-width="7"/>`,
+        `<path d="M${x(point.at)} ${y - 7}v32" stroke="${INK}" stroke-width="2.5"/>`,
       );
     y += 48;
     if (lane.note)
@@ -625,59 +589,73 @@ function renderAnatomy(figure: Extract<Figure, { kind: 'anatomy' }>): {
   width: number;
   height: number;
 } {
-  const width = 960;
   const hasOffset = figure.rows.some((r) => r.offset);
-  const padL = hasOffset ? 136 : 44;
-  const padR = 44;
+  const padL = hasOffset ? 136 : 24;
+  const padR = 24;
   const padT = figure.scale?.length ? 52 : 28;
-  const rowH = 66;
-  const boxH = 50;
+  const spans = figure.rows.map((row) => row.fields.reduce((sum, field) => sum + field.span, 0));
+  const room = (width: number, row: number, span: number) =>
+    (span / spans[row]!) * (width - padL - padR) - 14;
+  // Use the narrowest plate where no word has to break, so the lettering stays large on a phone.
+  const width = figure.wide
+    ? 960
+    : ([600, 780].find((size) =>
+        figure.rows.every(({ fields }, i) =>
+          fields.every(({ label, span }) =>
+            label.split(/\s+/).every((word) => labelWidth(word, 20) <= room(size, i, span)),
+          ),
+        ),
+      ) ?? 960);
   const trackW = width - padL - padR;
 
   const marks: string[] = [];
-  if (figure.scale?.length) {
-    figure.scale.forEach((lbl, i) => {
-      const sx = Math.round(padL + (i / (figure.scale!.length - 1)) * trackW);
-      const anchor = i === 0 ? 'start' : i === figure.scale!.length - 1 ? 'end' : 'middle';
-      marks.push(
-        `<text x="${sx}" y="${padT - 16}" text-anchor="${anchor}" font-size="18" fill="${MUTED}">${e(lbl)}</text>`,
-      );
-    });
-  }
-
-  const fieldCenters = new Map<string, { x: number; y: number }>();
-  figure.rows.forEach((row, rIdx) => {
-    const y = padT + rIdx * rowH;
-    if (row.offset) {
-      marks.push(
-        `<text x="36" y="${y + 32}" font-size="19" fill="${MUTED}">${e(row.offset)}</text>`,
-      );
-    }
-    const totalSpan = row.fields.reduce((acc, f) => acc + f.span, 0) || 1;
-    let cursor = padL;
-    row.fields.forEach((field, fIdx) => {
-      const fw =
-        fIdx === row.fields.length - 1
-          ? padL + trackW - cursor
-          : Math.round((field.span / totalSpan) * trackW);
-      const isFilled = field.emphasis === 'filled';
-      const fill = isFilled ? INK : field.emphasis === 'muted' ? INSET : FIELD;
-      const textFill = isFilled ? FIELD : INK;
-      marks.push(
-        `<rect x="${cursor}" y="${y}" width="${fw}" height="${boxH}" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>`,
-        `<text x="${Math.round(cursor + fw / 2)}" y="${y + 32}" text-anchor="middle" font-size="20" font-weight="${isFilled ? '600' : '500'}" fill="${textFill}">${e(field.label)}</text>`,
-      );
-      fieldCenters.set(field.label, { x: Math.round(cursor + fw / 2), y });
-      cursor += fw;
-    });
+  figure.scale?.forEach((lbl, i, all) => {
+    const sx = Math.round(padL + (i / (all.length - 1)) * trackW);
+    const anchor = i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle';
+    marks.push(
+      `<text x="${sx}" y="${padT - 16}" text-anchor="${anchor}" font-size="18" fill="${MUTED}">${e(lbl)}</text>`,
+    );
   });
 
+  const corners = new Map<string, { x: number; y: number }>();
+  let y = padT;
+  for (const [i, row] of figure.rows.entries()) {
+    const cells = row.fields.map((field) =>
+      wrapLabel(field.label, 20, Math.max(20, room(width, i, field.span))),
+    );
+    const boxH = 24 * Math.max(...cells.map((lines) => lines.length)) + 26;
+    if (row.offset)
+      marks.push(
+        `<text x="24" y="${y + boxH / 2 + 7}" font-size="19" fill="${MUTED}">${e(row.offset)}</text>`,
+      );
+    let cursor = padL;
+    for (const [at, field] of row.fields.entries()) {
+      const fw =
+        at === row.fields.length - 1
+          ? padL + trackW - cursor
+          : Math.round((field.span / spans[i]!) * trackW);
+      const isFilled = field.emphasis === 'filled';
+      const fill = isFilled ? INK : field.emphasis === 'muted' ? INSET : FIELD;
+      const lines = cells[at]!;
+      marks.push(
+        `<rect x="${cursor}" y="${y}" width="${fw}" height="${boxH}" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>`,
+        ...lines.map(
+          (line, j) =>
+            `<text x="${Math.round(cursor + fw / 2)}" y="${y + boxH / 2 + 7 + 24 * (j - (lines.length - 1) / 2)}" text-anchor="middle" font-size="20" font-weight="${isFilled ? '600' : '500'}" fill="${isFilled ? FIELD : INK}">${e(line)}</text>`,
+        ),
+      );
+      corners.set(field.label, { x: cursor + fw / 2, y });
+      cursor += fw;
+    }
+    y += boxH + 16;
+  }
+
   for (const [pIdx, p] of (figure.pins ?? []).entries()) {
-    const c = fieldCenters.get(p.at)!;
+    const c = corners.get(p.at)!;
     marks.push(pinBadge(c.x, c.y, pIdx));
   }
 
-  return annotatedPlate(marks, width, padT + figure.rows.length * rowH + 20, figure.pins);
+  return annotatedPlate(marks, width, y + 8, figure.pins);
 }
 
 // Use the same operands for the plate and its reflowable text.
@@ -876,23 +854,26 @@ function renderTable(figure: Extract<Figure, { kind: 'table' }>): {
   return plate([`<g transform="translate(0 ${offset})">`, ...marks, '</g>'], width, height);
 }
 
-export function renderFigureSvg(figure: Exclude<Figure, { kind: 'image' }>): string {
+/** A number as a reader would write it: grouped for the language, with the £ or % its unit starts with. */
+export function amount(value: number, unit = '', language = 'en'): string {
+  // Grouping would spell out hundreds of zeros in a very large number.
+  if (Math.abs(value) >= 1e15) return String(value);
+  const sign = /^\s*([£$€¥%])/.exec(unit)?.[1] ?? '';
+  const digits = new Intl.NumberFormat(language, {
+    maximumFractionDigits: 20,
+    numberingSystem: 'latn',
+  });
+  if (sign === '%') return `${digits.format(value)}%`;
+  return (value < 0 ? '-' : '') + sign + digits.format(Math.abs(value));
+}
+
+export function renderFigureSvg(
+  figure: Exclude<Figure, { kind: 'image' }>,
+  language = 'en',
+): string {
   let svg: string;
   if (figure.kind === 'mermaid') {
-    try {
-      svg = render(figure.source, { limit: 6000, maxEdges: 48 }).svg;
-    } catch {
-      throw new PalimError(
-        'INVALID_DIAGRAM',
-        `Figure ${figure.id} could not render. Simplify or correct its Mermaid source.`,
-      );
-    }
-    const view = /viewBox="([^"]+)"/.exec(svg)?.[1]?.split(/\s+/).map(Number);
-    invariant(
-      view && (view[2] ?? 0) <= 1600 && (view[3] ?? 0) <= 2400,
-      'FIGURE_TOO_DENSE',
-      `Figure ${figure.id} is too large for comfortable reading. Split it into smaller views.`,
-    );
+    svg = renderMermaid(figure.source, figure.id);
   } else if (figure.kind === 'bars') {
     const max = Math.max(...figure.data.map((point) => point.value)) || 1;
     const marks: string[] = [];
@@ -908,7 +889,9 @@ export function renderFigureSvg(figure: Exclude<Figure, { kind: 'image' }>): str
     for (const point of figure.data) {
       const exact = String(point.value);
       const rounded = exact.length > 12;
-      const value = rounded ? point.value.toPrecision(4) : exact;
+      const value = rounded
+        ? point.value.toPrecision(4)
+        : amount(point.value, figure.unit, language);
       const valueWidth = labelWidth(value, 30) + (rounded ? 32 : 0);
       const labelLines = wrapLabel(point.label, 30, 512);
       for (const line of labelLines) {
@@ -933,7 +916,7 @@ export function renderFigureSvg(figure: Exclude<Figure, { kind: 'image' }>): str
   } else {
     const rendered =
       figure.kind === 'plot'
-        ? renderPlot(figure)
+        ? renderPlot(figure, language)
         : figure.kind === 'graph'
           ? renderGraph(figure)
           : figure.kind === 'trace'

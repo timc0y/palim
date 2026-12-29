@@ -66,7 +66,7 @@ of its own.
 
 ## Running it
 
-**Limits.** Each account starts with two books, six uploads and three sends a day. Change
+**Limits.** Each account starts with two books, twelve draft checks, six uploads and three sends a day. Change
 `daily_render_limit` or `daily_send_limit` on a row in `users`, up to 20. Limits shared by everyone
 are in `LIMITS` in [`src/schema.ts`](../src/schema.ts). Check your Cloudflare Email quota before
 raising them.

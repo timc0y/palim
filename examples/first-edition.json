@@ -12,7 +12,7 @@
     },
     {
       "title": "Exchange one stop",
-      "markdown": "Your starting exposure is **f/8 at 1/250 second, ISO 200**. You choose 1/500 for the rider. The time halves: you have given up one stop of light.\n\nOpen the lens from f/8 to f/5.6 to gain approximately one stop in return. The smaller f-number means a larger opening. With the scene and ISO unchanged, these two settings can give a similar brightness.\n\n![An opening and exposure time, compared](figure:light-path)\n\n## Why f/5.6?\n\nAt a fixed focal length, the opening’s diameter varies inversely with the f-number. The area of a circle grows with the square of its diameter. To double the area, divide the f-number by the square root of two.\n\n![Calculate the next aperture](figure:aperture-step)\n\nCheck the rounded setting. The area grows by (8 ÷ 5.6)², about 2.04. Halving the time gives 2.04 × 0.5 = 1.02, or about 2% more light in this simplified model.\n\n## Equal light, different picture\n\nThe exchange changes more than brightness. The faster shutter can reduce motion blur; the wider lens opening can make less of the scene appear in focus. Decide whether that trade suits your picture.\n\nIf the lens cannot open further, increasing ISO may give a useful image brightness. It does not put back the light lost by shortening the exposure.\n\n> One stop means twice as much light, or half as much. It does not mean the same photograph."
+      "markdown": "Your starting exposure is **f/8 at 1/250 second, ISO 200**. You choose 1/500 for the rider. The time halves: you have given up one stop of light.\n\nOpen the lens from f/8 to f/5.6 to gain approximately one stop in return. The smaller f-number means a larger opening.[@nikon] With the scene and ISO unchanged, these two settings can give a similar brightness.\n\n![An opening and exposure time, compared](figure:light-path)\n\n## Why f/5.6?\n\nAt a fixed focal length, the opening’s diameter varies inversely with the f-number. The area of a circle grows with the square of its diameter. To double the area, divide the f-number by the square root of two.\n\n![Calculate the next aperture](figure:aperture-step)\n\nCheck the rounded setting. The area grows by (8 ÷ 5.6)², about 2.04. Halving the time gives 2.04 × 0.5 = 1.02, or about 2% more light in this simplified model.\n\n## Equal light, different picture\n\nThe exchange changes more than brightness. The faster shutter can reduce motion blur; the wider lens opening can make less of the scene appear in focus. Decide whether that trade suits your picture.\n\nIf the lens cannot open further, increasing ISO may give a useful image brightness. It does not put back the light lost by shortening the exposure.\n\n> One stop means twice as much light, or half as much. It does not mean the same photograph."
     },
     {
       "title": "Make three frames",
@@ -83,6 +83,7 @@
   ],
   "sources": [
     {
+      "id": "nikon",
       "title": "Reed Hoffmann · A Basic Look at the Basics of Exposure",
       "url": "https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/a-basic-look-at-the-basics-of-exposure",
       "note": "Published by Nikon. Background on aperture, shutter speed and stops. The text, diagrams, calculated ratios and exercise in this edition are original; no source photographs are reproduced."

@@ -288,7 +288,7 @@ try:
     assert ORIGIN + '/app' in json.loads(payload)['result']['instructions']
     status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {}}, auth)
     tools = json.loads(payload)['result']['tools']
-    assert sorted(t['name'] for t in tools) == ['create_book', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_artifacts', 'list_destinations', 'send_document']
+    assert sorted(t['name'] for t in tools) == ['check_book', 'create_book', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_artifacts', 'list_destinations', 'send_document']
     status, _, guide_payload = post('/mcp', {'jsonrpc': '2.0', 'id': 20, 'method': 'tools/call', 'params': {'name': 'get_guide', 'arguments': {}}}, auth)
     guide_result = json.loads(guide_payload)['result']
     assert status == 200 and not guide_result.get('isError')
@@ -331,7 +331,7 @@ try:
     assert b'ask them for another copy' in recovery
     assert b'#files-panel' not in recovery
     assert post('/mcp', {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/list', 'params': {}}, {'Authorization': 'Bearer invalid', 'Accept': 'application/json'})[0] == 401
-    print('Native consent, PKCE, eight-tool discovery, MCP create, link refresh, download hash, missing-destination refusal and deletion passed.')
+    print('Native consent, PKCE, nine-tool discovery, MCP create, link refresh, download hash, missing-destination refusal and deletion passed.')
 
     assert json.loads(request('/api/account')[2])['hasMcpToken'] is False
     status, _, token_payload = post('/api/mcp-token', {})
@@ -344,7 +344,7 @@ try:
     status, _, init_res = post('/mcp', {'jsonrpc': '2.0', 'id': 30, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'token-proof', 'version': '1'}}}, token_auth)
     assert status == 200 and json.loads(init_res)['result']['serverInfo']['name'] == 'palim'
     status, _, tools_res = post('/mcp', {'jsonrpc': '2.0', 'id': 31, 'method': 'tools/list', 'params': {}}, token_auth)
-    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 8
+    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 9
     assert post('/mcp', {'jsonrpc': '2.0', 'id': 32, 'method': 'tools/list', 'params': {}}, {**token_auth, 'Origin': 'https://evil.example'})[0] == 403
     assert request('/api/account', headers={'Cookie': '', 'Authorization': 'Bearer ' + personal_token})[0] == 401
     status, _, revoke_payload = request('/api/mcp-token', 'DELETE')
@@ -600,17 +600,15 @@ try:
                         epub_page.evaluate("document.documentElement.style.fontSize = '200%'")
                         assert not epub_page.evaluate('document.documentElement.scrollWidth > innerWidth'), page.name
                         epub_page.set_viewport_size({'width': width, 'height': height})
-            epub_page.goto((epub_dir / 'EPUB' / 'title.xhtml').as_uri())
-            for link, target in [('.title-links a:first-child', 'chapter-1.xhtml'),
-                                 ('.next', 'chapter-2.xhtml'),
-                                 ('#fig-aperture-step .read-values', 'values-aperture-step.xhtml'),
-                                 ('.return a', 'chapter-2.xhtml#fig-aperture-step'),
-                                 ('[rel=prev]', 'chapter-1.xhtml'),
-                                 ('.chapter-links a:last-child', 'nav.xhtml#toc'),
-                                 ('.index-links a[href="#loi"]', 'nav.xhtml#loi'),
-                                 ('#loi li:first-child a', 'chapter-1.xhtml#fig-shutter-times'),
-                                 ('.read-values', 'values-shutter-times.xhtml'),
-                                 ('.return a', 'chapter-1.xhtml#fig-shutter-times')]:
+            epub_page.goto((epub_dir / 'EPUB' / 'nav.xhtml').as_uri())
+            for link, target in [('#toc a[href="chapter-2.xhtml"]', 'chapter-2.xhtml'),
+                                 ('#fig-aperture-step .read-values', 'figures.xhtml#values-aperture-step'),
+                                 ('#values-aperture-step .return a', 'chapter-2.xhtml#fig-aperture-step')]:
+                epub_page.locator(link).first.click()
+                epub_page.wait_for_url('**/' + target)
+            epub_page.goto((epub_dir / 'EPUB' / 'chapter-1.xhtml').as_uri())
+            for link, target in [('.read-values', 'figures.xhtml#values-shutter-times'),
+                                 ('#values-shutter-times .return a', 'chapter-1.xhtml#fig-shutter-times')]:
                 epub_page.locator(link).first.click()
                 epub_page.wait_for_url('**/' + target)
                 if '#' in target:

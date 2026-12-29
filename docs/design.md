@@ -17,7 +17,8 @@ page says what they are for.
 
 Old printers made grey from black and white. Palim draws the same way, with an 8×8 ordered
 dither. Dots belong to books: covers, chapter openers and the sign-in email, which is made like a
-cover. They are never a page background.
+cover. They are never a page background. Covers and openers are white on the same solid black,
+because Kindle puts a white box behind a transparent picture on a dark page. A book uses every kind of opener before one comes back.
 
 The title chooses the drawing, so a book keeps its cover. **Try another drawing** moves to the next
 one. **Plain** gives a white cover with lettering only, and no chapter drawings.

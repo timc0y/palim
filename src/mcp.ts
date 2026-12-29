@@ -6,9 +6,10 @@ import { Palim, publicReceipt } from './service.js';
 import { publicError, PalimError } from './errors.js';
 import { publicFileUrl } from './file-url.js';
 import { boundedPost } from './http.js';
-import { agentGuide } from './guide.js';
+import { agentGuide, connectionBrief } from './guide.js';
 import type { BookScope } from './permissions.js';
 import type { Env } from './types.js';
+import { base64 } from './bytes.js';
 
 const HostFileSchema = z
   .object({
@@ -43,6 +44,8 @@ const ToolSendSchema = z
     (v) => !!v.artifactId !== !!v.file,
     'Supply either an existing Palim artifact or one host-provided file.',
   );
+// Enough to look over a normal book without flooding the conversation.
+const PICTURES = 7;
 const readOnly = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -57,11 +60,10 @@ const externalAction = {
 };
 
 export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () => number) {
-  const instructions = agentGuide(env.ORIGIN);
   const server = new McpServer(
     { name: 'palim', version: '0.1.0' },
     {
-      instructions,
+      instructions: connectionBrief(env.ORIGIN),
     },
   );
   const palim = new Palim(env, clock);
@@ -100,11 +102,11 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
     {
       title: 'Read the Palim agent guide',
       description:
-        'Read the authoring, unchanged-file and delivery guide before creating or sending a book. Read-only; no mail or data changes.',
+        'Read this before writing a book: how to make one worth reading, the manuscript format with an example, and how files and sending work. Read-only; no mail or data changes.',
       inputSchema: z.object({}).strict(),
       annotations: readOnly,
     },
-    async () => run('books:read', async () => instructions),
+    async () => run('books:read', async () => agentGuide(env.ORIGIN)),
   );
   server.registerTool(
     'get_artifact',
@@ -135,11 +137,35 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
     async () => run('books:read', () => palim.artifactList(owner)),
   );
   server.registerTool(
+    'check_book',
+    {
+      title: 'Check a draft before making it',
+      description:
+        'Read a manuscript the way an editor would, without making a book. Read get_guide before writing one. Returns the word count, layout warnings, notes on the writing, and pictures of the cover and the drawn figures to look at. Empty notes mean the rules found nothing, not that the writing is good. Uses none of the daily book creations and never sends mail. Call it on every draft, fix what is right to fix, then call create_book.',
+      inputSchema: BookSchema.describe('The same manuscript you would give create_book.'),
+      annotations: { ...readOnly, idempotentHint: false },
+    },
+    async (input) => {
+      let pictures: { type: 'image'; data: string; mimeType: string }[] = [];
+      const result = await run('books:write', async () => {
+        const { drawings, ...report } = await palim.check(owner, input);
+        const shown = drawings.slice(0, PICTURES);
+        pictures = shown.map(({ bytes }) => ({
+          type: 'image',
+          data: base64(bytes),
+          mimeType: 'image/png',
+        }));
+        return { ...report, pictures: shown.map(({ id }) => id) };
+      });
+      return { ...result, content: [...result.content, ...pictures] };
+    },
+  );
+  server.registerTool(
     'create_book',
     {
       title: 'Create an illustrated EPUB',
       description:
-        'Create a private illustrated EPUB from the supplied manuscript, with optional minimal monochrome figures (plot, graph, trace, anatomy, equation, table, mermaid, bars, image) and native EPUB3 footnotes. Example: {"title":"A short guide","language":"en","chapters":[{"title":"Start","markdown":"A clear first page."}]}. Returns artifact ID, private links, expiry and warnings. Never sends mail.',
+        'Create a private illustrated EPUB from the supplied manuscript, with optional minimal monochrome figures (plot, graph, trace, anatomy, equation, table, mermaid, bars, image) and native EPUB3 footnotes. Example: {"title":"A short guide","language":"en","chapters":[{"title":"Start","markdown":"A clear first page."}]}. Returns artifact ID, private links, expiry, warnings and notes on the writing. Uses one of the day’s book creations, so read get_guide and call check_book first. Never sends mail.',
       inputSchema: BookSchema.describe(
         'The complete manuscript and optional metadata/figures used to render a new EPUB. The supplied manuscript is authored by the agent; Palim does not infer or add content.',
       ),

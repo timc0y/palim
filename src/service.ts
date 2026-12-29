@@ -3,6 +3,7 @@ import { buildParsedBook, parseManuscript } from './book.js';
 import { publicFileUrl, type PublicFileUrl } from './file-url.js';
 import { inspectDocument } from './archive.js';
 import { DestinationSchema, LIMITS } from './schema.js';
+import { imageInfo } from './image.js';
 import { invariant, PalimError } from './errors.js';
 import {
   MAX_EMAIL_DOCUMENT_BYTES,
@@ -78,31 +79,7 @@ export function publicReceipt(row: Delivery) {
   };
 }
 function imageType(bytes: Uint8Array): Asset['type'] {
-  let width = 0,
-    height = 0,
-    type: Asset['type'];
-  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length >= 24 && [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)) {
-    type = 'image/png';
-    width = v.getUint32(16);
-    height = v.getUint32(20);
-  } else if (bytes[0] === 255 && bytes[1] === 216) {
-    type = 'image/jpeg';
-    let p = 2;
-    while (p + 4 < bytes.length) {
-      if (bytes[p] !== 255) break;
-      const marker = bytes[p + 1]!;
-      if (marker === 217 || marker === 218) break;
-      const size = v.getUint16(p + 2);
-      if (size < 2 || p + 2 + size > bytes.length) break;
-      if ([192, 193, 194].includes(marker) && size >= 8) {
-        height = v.getUint16(p + 5);
-        width = v.getUint16(p + 7);
-        break;
-      }
-      p += 2 + size;
-    }
-  } else throw new PalimError('IMAGE_FORMAT', 'Use a PNG or JPEG image.');
+  const { type, width, height } = imageInfo(bytes);
   invariant(
     width > 0 && height > 0 && width * height <= LIMITS.assetPixels,
     'IMAGE_DIMENSIONS',
@@ -374,10 +351,10 @@ export class Palim {
     }
     return this.artifactResult(a);
   }
-  async create(owner: string, value: unknown) {
+  private async build(owner: string, value: unknown, purpose: 'render' | 'check') {
     await this.store.user(owner);
     const book = parseManuscript(value);
-    await this.store.admit(owner, 'render');
+    await this.store.admit(owner, purpose);
     const assets = new Map<string, Asset>();
     let total = 0;
     for (const f of book.figures) {
@@ -398,12 +375,15 @@ export class Palim {
       invariant(object, 'MISSING_ASSET', 'A figure has expired.');
       assets.set(f.assetId, { bytes: new Uint8Array(await object.arrayBuffer()), type: a.type });
     }
-    const built = await buildParsedBook(
-      book,
-      assets,
-      new Date(this.clock() * 1000),
-      this.env.BUILD_REVISION,
-    );
+    return buildParsedBook(book, assets, new Date(this.clock() * 1000), this.env.BUILD_REVISION);
+  }
+  /** Everything creating a book would find, without keeping one. */
+  async check(owner: string, value: unknown) {
+    const { wordCount, warnings, notes, cover, drawings } = await this.build(owner, value, 'check');
+    return { wordCount, warnings, notes, drawings: [{ id: 'cover', bytes: cover }, ...drawings] };
+  }
+  async create(owner: string, value: unknown) {
+    const built = await this.build(owner, value, 'render');
     const a: Artifact = {
       ...this.artifactIdentity(owner),
       kind: 'document',
@@ -428,6 +408,7 @@ export class Palim {
       ...(await this.artifactResult(a)),
       wordCount: built.wordCount,
       warnings: built.warnings,
+      notes: built.notes,
     };
   }
   async importHostFile(

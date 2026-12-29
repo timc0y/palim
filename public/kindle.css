@@ -2,7 +2,7 @@
 @import url('/theme.css');
 
 :root {
-  --book-cover: #161617;
+  --book-cover: #000000;
   --book-page: #ffffff;
   --book-ink: #141414;
   --book-soft: #3a3a3c;
@@ -114,7 +114,7 @@ a {
 .hero-cover {
   width: min(42vw, 34rem, (100svh - 9rem) * 0.75);
   aspect-ratio: 3/4;
-  background: #161617;
+  background: #000000;
 }
 .hero-cover > * {
   display: block;

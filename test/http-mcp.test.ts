@@ -21,6 +21,7 @@ test('official MCP client lists the guide and publishing tools and creates a dra
     assert.match(client.getInstructions() ?? '', /workspace|\/app/);
     const tools = await client.listTools();
     assert.deepEqual(tools.tools.map((t) => t.name).sort(), [
+      'check_book',
       'create_book',
       'get_artifact',
       'get_delivery',
@@ -50,7 +51,9 @@ test('official MCP client lists the guide and publishing tools and creates a dra
     );
     const guide = guideResult.content.find((item) => item.type === 'text');
     assert.ok(guide && guide.type === 'text');
-    assert.equal(guide.text, client.getInstructions());
+    // Clients cut long instructions short, so the connection text stays brief and names the guide.
+    assert.ok(client.getInstructions()!.length < 2000);
+    assert.match(client.getInstructions()!, /call get_guide first/);
     assert.match(guide.text, /Never call create_book to forward an original/);
     assert.match(guide.text, /recurring schedule the user set up is that request/);
     assert.match(guide.text, /list_destinations/);

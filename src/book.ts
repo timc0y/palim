@@ -1,11 +1,14 @@
-import { OPENER, openerArt } from '../public/cover-art.js';
+import { OPENER, openerArt, openerTurns } from '../public/cover-art.js';
 import JSZip from 'jszip';
 import MarkdownIt from 'markdown-it';
+import { CITATION, editorNotes, saidInProse } from './editor.js';
 import { BookSchema, LIMITS, type Book, type Figure } from './schema.js';
 import { escapeXml as e, xhtml, parseXml } from './xml.js';
-import { sha256 } from './bytes.js';
+import { base64, sha256 } from './bytes.js';
 import {
   renderFigureSvg,
+  viewSize,
+  amount,
   equationParts,
   coverSvg,
   palimMark,
@@ -13,16 +16,12 @@ import {
   type Asset,
 } from './figures.js';
 import { invariant, PalimError } from './errors.js';
+import { imageInfo } from './image.js';
 import { canEmail, safeFilename } from './mail.js';
 import { rasterize } from './raster.js';
 import { BOOK_CSS, PREVIEW_CSS, PALIM_PALETTE } from './book-styles.js';
 
-function dataUrl(type: string, bytes: Uint8Array): string {
-  const chunks: string[] = [];
-  for (let i = 0; i < bytes.length; i += 8192)
-    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
-  return `data:${type};base64,${btoa(chunks.join(''))}`;
-}
+const dataUrl = (type: string, bytes: Uint8Array) => `data:${type};base64,${base64(bytes)}`;
 
 interface BuiltBook {
   bytes: Uint8Array;
@@ -33,56 +32,105 @@ interface BuiltBook {
   hash: string;
   wordCount: number;
   warnings: string[];
+  /** Suggestions from the editor for a better second draft. */
+  notes: string[];
+  /** The figures Palim drew, for an author who wants to look at them. */
+  drawings: { id: string; bytes: Uint8Array }[];
 }
 
 type SectionLink = { title: string; id: string; children: SectionLink[] };
 type ContentsEntry = { title: string; href: string; sections?: SectionLink[] };
 
-function sectionList(sections: SectionLink[] | undefined, href: string): string {
+function sectionList(sections: SectionLink[] | undefined, href: string, hidden = false): string {
   if (!sections?.length) return '';
-  return `<ol class="sections">${sections.map((section) => `<li><a href="${href}#${section.id}">${e(section.title)}</a>${sectionList(section.children, href)}</li>`).join('')}</ol>`;
+  return `<ol class="sections"${hidden ? ' hidden="hidden"' : ''}>${sections.map((section) => `<li><a href="${href}#${section.id}">${e(section.title)}</a>${sectionList(section.children, href)}</li>`).join('')}</ol>`;
 }
 
-// Keep the source numbers available at the reader's own text size. These
-// come from the manuscript, never from rounded chart labels or image pixels.
-function figureValues(figure: Figure) {
-  const pair = (name: string, value: string, numeric = true, proportion?: number) =>
-    `<div><dt>${e(name)}</dt><dd>${numeric ? `<span dir="ltr">${e(value)}</span>` : e(value)}${proportion === undefined ? '' : `<span class="measure" aria-hidden="true"><span style="width:${(100 * proportion).toFixed(4)}%"></span></span>`}</dd></div>`;
-  const group = (title: string, rows: string) =>
-    `<div class="value-group">${title ? `<p>${e(title)}</p>` : ''}<dl>${rows}</dl></div>`;
-  switch (figure.kind) {
-    case 'bars': {
-      const max = Math.max(...figure.data.map((point) => point.value)) || 1;
-      return group(
-        figure.unit,
-        figure.data
-          .map((point) => pair(point.label, String(point.value), true, point.value / max))
-          .join(''),
-      );
-    }
-    case 'table':
-      return figure.rows
-        .map((row, i) =>
-          group(
-            String(i + 1).padStart(2, '0'),
-            row.cells
-              .map((cell, j) => {
-                const value =
-                  typeof cell === 'string'
-                    ? cell
-                    : 'score' in cell
-                      ? `${cell.score} / ${cell.max}`
-                      : cell.sparkline.join(' · ');
-                return pair(figure.columns[j]!.label, value, typeof cell !== 'string');
-              })
-              .join(''),
-          ),
+type Column = { label: string; align?: 'left' | 'right' };
+
+function dataTable(columns: Column[], rows: string[][]): string {
+  const side = (at: number) => (columns[at]!.align === 'right' ? ' style="text-align:right"' : '');
+  const wide = columns.length >= 4;
+  const name = (at: number) => (wide ? ` data-label="${e(columns[at]!.label)}"` : '');
+  return [
+    `<table${wide ? ' class="wide-data"' : ''}><thead><tr>`,
+    ...columns.map((column, at) =>
+      column.label ? `<th scope="col"${side(at)}>${e(column.label)}</th>` : '<td></td>',
+    ),
+    '</tr></thead><tbody>',
+    ...rows.map(
+      (cells) =>
+        `<tr>${cells.map((cell, at) => `<td${side(at)}${name(at)}>${e(cell)}</td>`).join('')}</tr>`,
+    ),
+    '</tbody></table>',
+  ].join('');
+}
+
+/** A table of words stays text, so it grows and changes colour with the rest of the page. */
+function textTable(figure: Figure): string {
+  if (figure.kind !== 'table') return '';
+  const rows = figure.rows.map(({ cells }) => cells.filter((cell) => typeof cell === 'string'));
+  return rows.every((cells) => cells.length === figure.columns.length)
+    ? dataTable(figure.columns, rows)
+    : '';
+}
+
+/** What the axis says under each value. Labels can be fewer than values, spread evenly along it. */
+function axisPositions(count: number, labels?: string[]): string[] {
+  if (!labels) return Array.from({ length: count }, (_, i) => String(i + 1));
+  const numbers = labels.map((label) => Number(label.replace(/,(?=\d{3})/g, '') || NaN));
+  const step = numbers[1]! - numbers[0]!;
+  const even = numbers.every(
+    (n, i) => i === 0 || Math.abs(n - numbers[i - 1]! - step) < Math.abs(step) * 1e-6,
+  );
+  const places = (text: string) => text.split('.')[1]?.length ?? 0;
+  const least = Math.max(...labels.map(places));
+  const written = (value: number) => {
+    const short = String(Number(value.toPrecision(4)));
+    return places(short) < least ? Number(short).toFixed(least) : short;
+  };
+  return Array.from({ length: count }, (_, i) => {
+    const at = count > 1 ? (i * (labels.length - 1)) / (count - 1) : 0;
+    const before = Math.floor(at + 1e-9);
+    if (Math.abs(at - before) < 1e-6) return labels[before]!;
+    return even ? written(numbers[0]! + at * step) : `${labels[before]} – ${labels[before + 1]}`;
+  });
+}
+
+// The numbers behind a drawing, at the reader's own text size. They come from the
+// manuscript, never from rounded chart labels or image pixels.
+function figureValues(figure: Figure, language: string): string {
+  const right = (label: string): Column => ({ label, align: 'right' });
+  const marks = (unit: string, points: { label: string; at: number }[] = []) =>
+    points.length
+      ? dataTable(
+          [{ label: 'Marked' }, right(unit || 'At')],
+          points.map(({ label, at }) => [label, amount(at, unit, language)]),
         )
-        .join('');
+      : '';
+  switch (figure.kind) {
+    case 'bars':
+      return dataTable(
+        [{ label: '' }, right(figure.unit)],
+        figure.data.map(({ label, value }) => [label, amount(value, figure.unit, language)]),
+      );
+    case 'table':
+      return dataTable(
+        figure.columns,
+        figure.rows.map(({ cells }) =>
+          cells.map((cell) =>
+            typeof cell === 'string'
+              ? cell
+              : 'score' in cell
+                ? `${cell.score} / ${cell.max}`
+                : cell.sparkline.join(' · '),
+          ),
+        ),
+      );
     case 'equation': {
-      const { left, fraction, right, grouped } = equationParts(figure);
+      const { left, fraction, right: after, grouped } = equationParts(figure);
       const formula = fraction
-        ? `${e(left)} ${grouped ? '(' : ''}<span class="fraction"><span>${e(fraction.numerator)}</span><span class="divide"> / </span><span>${e(fraction.denominator)}</span></span>${grouped ? ')' : ''} ${e(right)}`
+        ? `${e(left)} ${grouped ? '(' : ''}<span class="fraction"><span>${e(fraction.numerator)}</span><span class="divide"> / </span><span>${e(fraction.denominator)}</span></span>${grouped ? ')' : ''} ${e(after)}`
         : e(left);
       const terms = figure.terms?.map((term) => `<li>${e(term.label)}</li>`).join('');
       return (
@@ -90,131 +138,143 @@ function figureValues(figure: Figure) {
         (terms ? `<ul class="formula-terms">${terms}</ul>` : '')
       );
     }
-    case 'plot':
-      // Axis markers can be independent of sample positions.
-      return (
-        (figure.yUnit ? `<p>${e(figure.yUnit)}</p>` : '') +
-        figure.series
-          .map((series) =>
-            group(
-              series.label,
-              series.values
-                .map((value, i) =>
-                  pair(
-                    figure.xLabels?.length === series.values.length
-                      ? figure.xLabels[i]!
-                      : String(i + 1),
-                    series.band ? `${value} ± ${series.band[i]}` : String(value),
-                  ),
-                )
-                .join(''),
-            ),
-          )
-          .join('') +
-        (figure.thresholds?.length
-          ? group('Thresholds', figure.thresholds.map((t) => pair(t.label, String(t.at))).join(''))
-          : '')
+    case 'plot': {
+      const { series, xLabels, xUnit = '', yUnit } = figure;
+      const number = (value: number) => amount(value, yUnit, language);
+      const samples = series[0]!.values.map((_, i) => i);
+      const positions = axisPositions(samples.length, xLabels);
+      // Three lines to a table still fit a phone.
+      const groups = Array.from({ length: Math.ceil(series.length / 3) }, (_, i) =>
+        series.slice(i * 3, i * 3 + 3),
       );
+      return [
+        yUnit ? `<p>${e(yUnit)}</p>` : '',
+        ...groups.map((group) =>
+          dataTable(
+            [{ label: xUnit }, ...group.map(({ label }) => right(label))],
+            samples.map((i) => [
+              positions[i]!,
+              ...group.map(({ values, band }) =>
+                band ? `${number(values[i]!)} ± ${number(band[i]!)}` : number(values[i]!),
+              ),
+            ]),
+          ),
+        ),
+        marks(yUnit ?? '', figure.thresholds),
+      ].join('');
+    }
     case 'trace': {
-      const time = (value: number) => `${value} ${figure.unit}`;
+      const { unit, lanes, show, thresholds, pins } = figure;
+      const ends = show === 'range';
       return (
-        (figure.total !== undefined ? group('', pair('Total', time(figure.total))) : '') +
-        figure.lanes
-          .map((lane) =>
-            group(
-              lane.label,
-              pair('Start', time(lane.start)) +
-                pair('Duration', time(lane.duration)) +
-                (lane.note ? pair('Note', lane.note, false) : ''),
-            ),
-          )
-          .join('') +
-        (figure.thresholds?.length
-          ? group('Thresholds', figure.thresholds.map((t) => pair(t.label, time(t.at))).join(''))
-          : '') +
-        (figure.pins?.length
-          ? group(
-              'Notes',
-              figure.pins.map((p, i) => pair(`${i + 1} · ${time(p.at)}`, p.note, false)).join(''),
-            )
-          : '')
+        dataTable(
+          [{ label: '' }, right(`Start, ${unit}`), right(`${ends ? 'End' : 'Length'}, ${unit}`)],
+          lanes.map(({ label, note, start, duration }) => [
+            note ? `${label} (${note})` : label,
+            amount(start, unit, language),
+            amount(ends ? Number((start + duration).toPrecision(12)) : duration, unit, language),
+          ]),
+        ) +
+        marks(unit, [
+          ...(thresholds ?? []),
+          ...(pins ?? []).map(({ note, at }) => ({ label: note, at })),
+        ])
       );
     }
-    case 'graph': {
-      const nodes = new Map(figure.nodes.map((node) => [node.id, node.label]));
-      return figure.nodes
-        .map((node) => {
-          const edges = figure.edges.filter((edge) => edge.from === node.id);
-          const notes = (figure.pins ?? [])
-            .map((pin, i) => (pin.at === node.id ? pair(`Note ${i + 1}`, pin.note, false) : ''))
-            .join('');
-          return group(
-            node.label,
-            edges
-              .map((edge) =>
-                pair(
-                  [edge.label ?? 'To', edge.style === 'dashed' ? 'Dashed line' : '']
-                    .filter(Boolean)
-                    .join(' · '),
-                  nodes.get(edge.to)!,
-                  false,
-                ),
-              )
-              .join('') +
-              (edges.length ? '' : pair('Outgoing connections', '0')) +
-              notes,
-          );
-        })
-        .join('');
-    }
-    case 'anatomy':
-      return (
-        (figure.unit ? `<p>${e(figure.unit)}</p>` : '') +
-        (figure.scale
-          ? group(
-              'Scale',
-              figure.scale.map((label, i) => pair(String(i + 1), label, false)).join(''),
-            )
-          : '') +
-        figure.rows
-          .map((row, i) =>
-            group(
-              row.offset ?? `Row ${i + 1}`,
-              row.fields.map((field) => pair(field.label, `Span · ${field.span}`)).join(''),
-            ),
-          )
-          .join('') +
-        (figure.pins?.length
-          ? group(
-              'Notes',
-              figure.pins.map((pin, i) => pair(`${i + 1} · ${pin.at}`, pin.note, false)).join(''),
-            )
-          : '')
-      );
     default:
       return '';
   }
 }
 
-function chartSource(figure: Figure) {
+function chartSource(figure: Figure, cite: Cite) {
   return figure.kind === 'bars' && figure.source
-    ? `<span class="chart-source"><span lang="en" xml:lang="en">Source</span> ${e(figure.source)}</span>`
+    ? `<span class="chart-source"><span lang="en" xml:lang="en">Source</span> ${cite(e(figure.source))}</span>`
     : '';
 }
 
-async function figureAsset(figure: Figure, assets: ReadonlyMap<string, Asset>): Promise<Asset> {
-  if (figure.kind !== 'image')
-    return { type: 'image/png', bytes: await rasterize(renderFigureSvg(figure)) };
+/** Turns each [@id] in escaped text into a numbered link to that source. */
+type Cite = (html: string) => string;
+function citations(sources: Book['sources']): Cite {
+  const numbers = new Map(sources.flatMap(({ id }, i) => (id ? [[id, i + 1] as const] : [])));
+  const link = (html: string) =>
+    html.replace(CITATION, (mark, id: string) => {
+      const number = numbers.get(id);
+      invariant(
+        number,
+        'MISSING_SOURCE',
+        `${mark} cites a source that is not listed. Add "id": "${id}" to it in sources.`,
+      );
+      return `<a epub:type="biblioref" role="doc-biblioref" class="citation" href="sources.xhtml#source-${id}" lang="en" xml:lang="en" aria-label="Source ${number}">[${number}]</a>`;
+    });
+  // Keep the mark on the same line as the word it follows. An entity is never split.
+  return (html) =>
+    html.replace(
+      /((?:&[#\w]+;|[^\s<>&;[\]]){1,24})?((?:\[@[a-z][a-z0-9-]*\])+)/g,
+      (_, word: string | undefined, marks: string) =>
+        word ? `<span class="cited">${word}${link(marks)}</span>` : link(marks),
+    );
+}
+
+/** English prose gets printed quotation marks. Code and other languages stay as written. */
+const isEnglish = (language: string) => new Intl.Locale(language).language === 'en';
+function curl(text: string): string {
+  const opened = text.replace(/(^|[\s([{\u2013\u2014-])"(?=\S)/gu, '$1“');
+  return (opened === text ? text : opened.replace(/"/g, '”')).replace(
+    /(?<=[\p{L}\p{N}])'(?=\p{L})/gu,
+    '’',
+  );
+}
+
+async function figureAsset(figure: Figure, assets: ReadonlyMap<string, Asset>, language: string) {
+  if (figure.kind !== 'image') {
+    const svg = renderFigureSvg(figure, language);
+    return {
+      type: 'image/png' as const,
+      bytes: await rasterize(svg),
+      narrowest: narrowestWidth(svg),
+    };
+  }
   const asset = assets.get(figure.assetId);
   invariant(asset, 'MISSING_ASSET', `Image ${figure.id} is missing or not owned by this account.`);
-  return asset;
+  return { ...asset, narrowest: 0 };
+}
+
+const SHORT_BOOK = 5000;
+const CONTENTS_LINES = 10;
+
+// The tallest a picture can be, as a share of its width, and still leave a Kindle page room for its caption.
+const PAGE_SHAPE = 1.1;
+// A phone page in the Kindle app, and the smallest lettering to allow on it, in pixels.
+const PHONE_LINE = 340;
+const SMALLEST_TYPE = 9;
+
+/** The share of the line, in per cent, below which a drawing's lettering is too small to read. */
+function narrowestWidth(svg: string): number {
+  const across = viewSize(svg).width;
+  const sizes = Array.from(svg.matchAll(/font(?:-size)?[=:]["\s]*([\d.]+)/g), (m) => Number(m[1]));
+  if (!sizes.length) return 0;
+  return Math.min(
+    100,
+    Math.ceil((100 * SMALLEST_TYPE * across) / (Math.min(...sizes) * PHONE_LINE)),
+  );
+}
+
+/** How much of the line a picture may fill, in per cent, to share one page with its caption. */
+function pageWidth(figure: Figure, bytes: Uint8Array): number {
+  // A wide plate is turned on its side to fill the page.
+  if ('wide' in figure && figure.wide) return 100;
+  const { width, height } = imageInfo(bytes);
+  return Math.min(100, Math.floor((100 * PAGE_SHAPE * width) / height));
 }
 
 interface BookFigure {
   figure: Figure;
   number: number;
   filename: string;
-  asset: Asset;
+  /** Absent when the figure is set as text. */
+  asset?: Asset;
+  width: number;
+  table: string;
   values: string;
   previewUrl?: string;
 }
@@ -225,6 +285,8 @@ function renderChapter(
   rendered: ReadonlyMap<string, BookFigure>,
   assignedFigureIds: Set<string>,
   chapterCount: number,
+  english: boolean,
+  cite: Cite,
   plain = false,
 ) {
   const newFigures: BookFigure[] = [];
@@ -239,7 +301,12 @@ function renderChapter(
     return `<a epub:type="noteref" class="noteref" id="ref-${id}" href="#${id}" lang="en" xml:lang="en" aria-label="Note ${num}">${num}</a>`;
   };
 
-  const md = new MarkdownIt({ html: false, xhtmlOut: true, linkify: false, typographer: false });
+  const md = new MarkdownIt({
+    html: false,
+    xhtmlOut: true,
+    linkify: false,
+    typographer: english,
+  }).disable('replacements');
   md.validateLink = (href: string) => {
     if (href.startsWith('figure:')) return true;
     try {
@@ -266,7 +333,7 @@ function renderChapter(
       'MISSING_FIGURE',
       `Use a defined figure:id reference, not a remote image: ${ref.slice(0, 100)}`,
     );
-    const { figure: image, number, filename, values } = entry;
+    const { figure: image, number, filename, width, table, values } = entry;
     const isFirst = !assignedFigureIds.has(image.id);
     if (isFirst) {
       assignedFigureIds.add(image.id);
@@ -274,14 +341,15 @@ function renderChapter(
     }
     const noteRef = image.footnote ? addNote(image.footnote) : '';
     return [
-      `<figure${isFirst ? ` id="fig-${image.id}"` : ''} class="figure-${image.kind}">`,
-      `<img src="${filename}" alt="${e(image.alt)}"/>`,
+      `<figure${isFirst ? ` id="fig-${image.id}"` : ''} class="figure-${image.kind}"${table ? ` aria-label="${e(image.alt)}"` : ''}>`,
+      (table && cite(table)) ||
+        `<img src="${filename}" alt="${e(image.alt)}"${width < 100 ? ` style="width:${width}%"` : ''}/>`,
       '<figcaption>',
-      `<a lang="en" xml:lang="en" dir="ltr" href="nav.xhtml#illustration-${number}" aria-label="Figure ${number} in the list of figures" class="figure-number">Figure ${number}.</a> `,
-      `<span class="caption-text">${e(image.caption)}${noteRef}</span>`,
-      chartSource(image),
+      `<span lang="en" xml:lang="en" dir="ltr" class="figure-number">Figure ${number}.</span> `,
+      `<span class="caption-text">${cite(e(image.caption))}${noteRef}</span>`,
+      chartSource(image, cite),
       isFirst && values
-        ? `<a class="read-values" lang="en" xml:lang="en" href="values-${image.id}.xhtml">${image.kind === 'equation' ? 'Read formula' : image.kind === 'graph' ? 'Read connections' : image.kind === 'anatomy' ? 'Read fields' : 'Read values'}</a>`
+        ? `<a class="read-values" lang="en" xml:lang="en" href="figures.xhtml#values-${image.id}">${image.kind === 'equation' ? 'Read formula' : 'Read values'}</a>`
         : '',
       '</figcaption></figure>\n',
     ].join('');
@@ -299,9 +367,11 @@ function renderChapter(
     const title = tokens[at + 1]?.children
       ?.map((token) =>
         token.type === 'text' && !linkedText.has(token)
-          ? token.content.replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) =>
-              chapterNoteById.has(key) ? '' : match,
-            )
+          ? token.content
+              .replace(CITATION, '')
+              .replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) =>
+                chapterNoteById.has(key) ? '' : match,
+              )
           : token.content,
       )
       .join('')
@@ -354,7 +424,7 @@ function renderChapter(
         cells.forEach((cell, i) => cell.attrSet('data-label', labels[i % labels.length]!));
       }
     }
-    if (chapterNoteById.size && t.children) {
+    if (t.children) {
       let inLink = false;
       for (const child of t.children) {
         if (child.type === 'link_open') inLink = true;
@@ -384,23 +454,21 @@ function renderChapter(
   }
   // Number prose and figure notes in reading order. Literal code and link
   // attributes must never acquire note markup.
-  if (chapterNoteById.size) {
-    const renderText = md.renderer.rules.text!;
-    md.renderer.rules.text = (tokens, at, options, env, self) => {
-      const text = renderText(tokens, at, options, env, self);
-      if (!text.includes('[^') || linkedText.has(tokens[at]!)) return text;
-      return text.replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) => {
-        const note = chapterNoteById.get(key);
-        return note ? addNote(note) : match;
-      });
-    };
-  }
+  const renderText = md.renderer.rules.text!;
+  md.renderer.rules.text = (tokens, at, options, env, self) => {
+    const text = renderText(tokens, at, options, env, self);
+    if (linkedText.has(tokens[at]!)) return text;
+    return cite(text).replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) => {
+      const note = chapterNoteById.get(key);
+      return note ? addNote(note) : match;
+    });
+  };
   const body = md.renderer.render(tokens, md.options, {});
   const footnotesHtml = notes.length
     ? `<div class="footnotes">${notes
         .map(
           (note) =>
-            `<aside epub:type="footnote" id="${note.id}" class="footnote"><p><a class="note-return" href="#ref-${note.id}" lang="en" xml:lang="en" aria-label="Back to reference ${note.num}">${note.num}.</a> ${e(note.text)}</p></aside>`,
+            `<aside epub:type="footnote" id="${note.id}" class="footnote"><p><a class="note-return" href="#ref-${note.id}" lang="en" xml:lang="en" aria-label="Back to reference ${note.num}">${note.num}.</a> ${cite(e(note.text))}</p></aside>`,
         )
         .join('')}</div>`
     : '';
@@ -427,7 +495,6 @@ interface Illustration {
   number: number;
   chapter: number;
   caption: string;
-  filename: string;
 }
 
 function illustrationLabel(item: Illustration, chapters: number) {
@@ -562,6 +629,28 @@ export async function buildParsedBook(
     null,
     2,
   );
+  // The cover and the package keep the title exactly as given. The pages are typeset.
+  const english = isEnglish(book.language);
+  const { title: coverTitle, subtitle: coverSubtitle } = book;
+  if (english)
+    book = {
+      ...book,
+      title: curl(book.title),
+      subtitle: book.subtitle && curl(book.subtitle),
+      description: book.description && curl(book.description),
+      chapters: book.chapters.map((chapter) => ({
+        ...chapter,
+        title: curl(chapter.title),
+        footnotes: chapter.footnotes?.map((note) => ({ ...note, text: curl(note.text) })),
+      })),
+      figures: book.figures.map((figure) => ({
+        ...figure,
+        caption: curl(figure.caption),
+        footnote: figure.footnote && curl(figure.footnote),
+      })),
+      sources: book.sources.map((entry) => ({ ...entry, note: entry.note && curl(entry.note) })),
+    };
+  const notes = editorNotes(book);
   const zip = new JSZip();
   const file = (path: string, data: string | Uint8Array, store = false) =>
     zip.file(path, data, {
@@ -581,38 +670,53 @@ export async function buildParsedBook(
     { id: 'cover-image', href: 'cover.png', type: 'image/png', properties: 'cover-image' },
   ];
   const cover = await rasterize(
-    coverSvg(book.title, book.subtitle, book.creator, book.plain ? 'plain' : book.drawing),
+    coverSvg(coverTitle, coverSubtitle, book.creator, book.plain ? 'plain' : book.drawing),
   );
   file('EPUB/cover.png', cover, true);
+  const warnings: string[] = [];
   const rendered = new Map<string, BookFigure>();
   // Render sequentially to bound WASM image memory across a manuscript's figures.
   for (const [index, figure] of book.figures.entries()) {
-    const asset = await figureAsset(figure, assets);
+    const table = textTable(figure);
+    const asset = table ? undefined : await figureAsset(figure, assets, book.language);
     const id = `fig-${figure.id}`;
-    const filename = `${id}.${asset.type === 'image/png' ? 'png' : 'jpg'}`;
-    file(`EPUB/${filename}`, asset.bytes, true);
-    manifest.push({ id, href: filename, type: asset.type, properties: '' });
+    const filename = `${id}.${asset?.type === 'image/jpeg' ? 'jpg' : 'png'}`;
+    if (asset) {
+      file(`EPUB/${filename}`, asset.bytes, true);
+      manifest.push({ id, href: filename, type: asset.type, properties: '' });
+    }
+    const width = asset ? pageWidth(figure, asset.bytes) : 100;
+    if (asset && width < asset.narrowest)
+      warnings.push(
+        `Figure ${figure.id} is too tall to share a page with its caption. Use fewer steps from top to bottom, or make it two figures.`,
+      );
+    // Numbers the chapter already spells out are not repeated at the back.
+    const home = book.chapters.find(({ markdown }) => markdown.includes(`(figure:${figure.id})`));
+    const told = table || (home && saidInProse(figure, home.markdown));
     rendered.set(figure.id, {
       figure,
       number: index + 1,
       filename,
       asset,
-      values: figureValues(figure),
+      width: Math.max(width, asset?.narrowest ?? 0),
+      table,
+      values: told ? '' : figureValues(figure, book.language),
     });
   }
+  const turns = openerTurns(book.chapters.map((chapter) => chapter.title));
   for (const [index, chapter] of book.plain ? [] : book.chapters.entries()) {
     const href = `opener-${index + 1}.png`;
-    // Transparent, so the reader's own page colour shows between the dots.
-    const art = `<svg xmlns="http://www.w3.org/2000/svg" width="${OPENER.width}" height="${OPENER.height}"><path d="${openerArt(chapter.title)}" fill="${PALIM_PALETTE.ink}" shape-rendering="crispEdges"/></svg>`;
-    file(`EPUB/${href}`, await rasterize(art, 'rgba(0,0,0,0)'), true);
+    // Solid black joins a dark page. Kindle fills a transparent picture with white.
+    const art = `<svg xmlns="http://www.w3.org/2000/svg" width="${OPENER.width}" height="${OPENER.height}"><path d="${openerArt(chapter.title, turns[index])}" fill="${PALIM_PALETTE.coverInk}" shape-rendering="crispEdges"/></svg>`;
+    file(`EPUB/${href}`, await rasterize(art, PALIM_PALETTE.cover), true);
     manifest.push({ id: `opener-${index + 1}`, href, type: 'image/png', properties: '' });
   }
   const spine: string[] = [],
     toc: ContentsEntry[] = [],
     loi: Illustration[] = [],
-    preview: string[] = [],
-    warnings: string[] = [];
-  if (!coverCanDraw(book.title, book.subtitle, book.creator))
+    details: string[] = [],
+    preview: string[] = [];
+  if (!coverCanDraw(coverTitle, coverSubtitle, book.creator))
     warnings.push(
       'The cover cannot draw some characters in the title, subtitle or author, so those are missing from the cover image. The text inside the book is unaffected.',
     );
@@ -627,56 +731,41 @@ export async function buildParsedBook(
   const addPage = (id: string, title: string, body: string, sections?: SectionLink[]) => {
     const nextIndex = id.startsWith('chapter-') ? Number(id.slice(8)) : 0;
     const next = nextIndex ? book.chapters[nextIndex] : undefined;
-    const previous = id === 'sources' ? book.chapters.length : nextIndex - 1;
-    const previousLink =
-      previous > 0
-        ? `<a rel="prev" lang="en" xml:lang="en" href="chapter-${previous}.xhtml">Chapter ${previous}</a>`
-        : '';
-    const nextLink = (preview: boolean) => {
+    const nextLink = () => {
       const target = next
         ? `chapter-${nextIndex + 1}`
         : nextIndex && book.sources.length
           ? 'sources'
           : '';
-      if (!target) return '';
-      const href = preview ? '#' + target : target + '.xhtml';
-      const lang = e(book.language);
-      if (preview)
-        return `<a class="turn" rel="next" href="${href}"><span lang="en">${next ? 'Next chapter' : 'Finally'}</span> <strong${next ? '' : ' lang="en"'}>${next ? e(next.title) : 'Sources'}</strong></a>`;
-      const label = next
-        ? `Next chapter · <span lang="${lang}" xml:lang="${lang}">${e(next.title)}</span>`
-        : 'Sources';
-      return `<a class="next" rel="next" href="${href}" lang="en" xml:lang="en">${label}</a>`;
+      return target
+        ? `<a class="turn" rel="next" href="#${target}"><span lang="en">${next ? 'Next chapter' : 'Finally'}</span> <strong${next ? '' : ' lang="en"'}>${next ? e(next.title) : 'Sources'}</strong></a>`
+        : '';
     };
-    const epubBody =
-      id === 'title'
-        ? body
-        : body.replace(
-            /<\/section>$/,
-            () =>
-              `<footer class="chapter-end">${nextLink(false)}<div class="chapter-links">${previousLink}${book.figures.length ? '<a lang="en" xml:lang="en" href="nav.xhtml#loi">Figures</a>' : ''}<a lang="en" xml:lang="en" href="nav.xhtml#toc">Contents</a></div></footer></section>`,
-          );
-    const href = writePage(id, title, epubBody);
+    const href = writePage(id, title, body);
     spine.push(id);
     toc.push({ title, href, sections });
     if (id === 'title') return;
     const previewBody = body
-      // The reader draws openers itself, so they follow its light and dark themes.
+      .replace(/(<img src="fig-[^>]*?) style="width:\d+%"/g, '$1')
       .replace(
         /<img class="opener"[^>]*>/,
         () =>
-          `<svg class="opener" aria-hidden="true" viewBox="0 0 ${OPENER.width} ${OPENER.height}"><path d="${openerArt(title)}"/></svg>`,
+          `<svg class="opener" aria-hidden="true" viewBox="0 0 ${OPENER.width} ${OPENER.height}"><path d="${openerArt(title, turns[nextIndex - 1])}"/></svg>`,
       )
-      .replace(/<\/section>$/, () => nextLink(true) + '</section>')
+      .replace(/<\/section>$/, () => nextLink() + '</section>')
       .replace('<section ', () => `<section tabindex="-1" aria-label="${e(title)}" `)
-      .replace(/ epub:type="(?:chapter|bibliography|noteref|footnote)"/g, '')
+      .replace(/ epub:type="(?:chapter|bibliography|biblioref|noteref|footnote)"/g, '')
       .replaceAll('<aside id=', '<aside tabindex="-1" id=')
       .replace(
-        /<a class="read-values" [^>]*href="values-([a-z0-9-]+)\.xhtml">([^<]+)<\/a>/g,
+        /<a class="read-values" [^>]*href="figures\.xhtml#values-([a-z0-9-]+)">([^<]+)<\/a>/g,
         (_, figureId: string, action: string) =>
           `<details class="values"><summary lang="en">${action}</summary>${rendered.get(figureId)!.values}</details>`,
       )
-      .replaceAll('href="nav.xhtml#illustration-', 'href="#illustration-')
+      .replace(
+        /<span [^>]*class="figure-number">Figure (\d+)\.<\/span>/g,
+        '<a lang="en" dir="ltr" href="#illustration-$1" aria-label="Figure $1 in the list of figures" class="figure-number">Figure $1.</a>',
+      )
+      .replaceAll('href="sources.xhtml#', 'href="#')
       .replace(/<figure id=/g, '<figure tabindex="-1" id=')
       .replace(
         /(<img src="fig-[^"]+" alt="[^"]*"\/>)<figcaption>(<a [^>]*class="figure-number">Figure (\d+)\.<\/a>) /g,
@@ -709,13 +798,13 @@ export async function buildParsedBook(
       book.subtitle ? `<p class="subtitle">${e(book.subtitle)}</p>` : '',
       book.creator ? `<p class="author">${e(book.creator)}</p>` : '',
       book.description ? `<p class="description">${e(book.description)}</p>` : '',
-      '<p class="title-links" lang="en" xml:lang="en"><a href="chapter-1.xhtml">Start reading</a><a href="nav.xhtml#toc">Contents</a></p>',
       book.sourceRevision
         ? `<p class="source-note" lang="en" xml:lang="en">Source revision: ${e(book.sourceRevision)}</p>`
         : '',
       '</section>',
     ].join(''),
   );
+  const cite = citations(book.sources);
   const assignedFigureIds = new Set<string>();
   for (const [index, chapter] of book.chapters.entries()) {
     const chapterPage = renderChapter(
@@ -724,25 +813,20 @@ export async function buildParsedBook(
       rendered,
       assignedFigureIds,
       book.chapters.length,
+      english,
+      cite,
       book.plain,
     );
     addPage(`chapter-${index + 1}`, chapter.title, chapterPage.html, chapterPage.sections);
-    for (const { figure: fig, number, filename, values: valueBody } of chapterPage.newFigures) {
-      if (valueBody) {
-        const id = `values-${fig.id}`;
-        const title = `Figure ${number}`;
-        const back = `chapter-${index + 1}.xhtml#fig-${fig.id}`;
-        writePage(
-          id,
-          title,
-          `<section class="values"><h1 lang="en" xml:lang="en">${title}</h1><p class="value-caption">${e(fig.caption)}</p>${valueBody}${chartSource(fig)}<p class="return"><a lang="en" xml:lang="en" href="${back}">Back to figure ${number}</a></p></section>`,
+    for (const { figure: fig, number, values: valueBody } of chapterPage.newFigures) {
+      if (valueBody)
+        details.push(
+          `<section class="values" id="values-${fig.id}"><h2 lang="en" xml:lang="en">Figure ${number}</h2><p class="value-caption">${cite(e(fig.caption))}</p>${valueBody}${chartSource(fig, cite)}<p class="return"><a lang="en" xml:lang="en" href="chapter-${index + 1}.xhtml#fig-${fig.id}">Back to figure ${number}</a></p></section>`,
         );
-      }
       loi.push({
         id: fig.id,
         caption: fig.caption,
         number,
-        filename,
         chapter: index + 1,
       });
     }
@@ -761,33 +845,50 @@ export async function buildParsedBook(
       `<h1 dir="ltr">Sources and further reading</h1><ol lang="${e(book.language)}">`,
       ...book.sources.map(
         (entry) =>
-          `<li><p class="source-host" dir="ltr">${e(new URL(entry.url).host)}</p><p><a href="${e(entry.url)}">${e(entry.title)}</a></p>${entry.note ? `<p>${e(entry.note)}</p>` : ''}</li>`,
+          `<li${entry.id ? ` id="source-${entry.id}"` : ''}><p><a href="${e(entry.url)}">${e(entry.title)}</a> <span class="source-host" dir="ltr">${e(new URL(entry.url).host.replace(/^www\./, ''))}</span></p>${entry.note ? `<p>${e(entry.note)}</p>` : ''}</li>`,
       ),
       '</ol></section>',
     ].join('');
     addPage('sources', 'Sources and further reading', sourcesPage);
   }
+  const wordCount = book.chapters.reduce(
+    (n, c) => n + c.markdown.split(/\s+/).filter(Boolean).length,
+    0,
+  );
+  // A short book's contents fit one page. Its sections stay in the reader's own menu.
+  const countSections = (list: SectionLink[] = []): number =>
+    list.reduce((n, section) => n + 1 + countSections(section.children), 0);
+  const lines = toc.reduce(
+    (n, { sections }) => n + 1 + countSections(sections),
+    details.length ? 1 : 0,
+  );
+  const brief = wordCount < SHORT_BOOK && lines > CONTENTS_LINES;
   const entries = toc.map(({ href, title, sections }, index) => {
     const lang = href === 'sources.xhtml' ? ' lang="en" xml:lang="en"' : '';
-    const number = href.startsWith('chapter-')
-      ? `<span class="ordinal" dir="ltr">${String(index).padStart(2, '0')}</span> `
-      : '';
-    return `<li${number ? '' : ' class="front-back"'}><a href="${href}"${lang}>${number}${e(title)}</a>${sectionList(sections, href)}</li>`;
+    return `<li${index && !lang ? '' : ' class="front-back"'}><a href="${href}"${lang}>${e(title)}</a>${sectionList(sections, href, brief)}</li>`;
   });
-  const loiNav = loi.length
-    ? `<nav epub:type="loi" id="loi"><h2>Figures</h2><ol lang="${e(book.language)}" xml:lang="${e(book.language)}">${loi.map((item) => `<li><a id="illustration-${item.number}" href="chapter-${item.chapter}.xhtml#fig-${item.id}"><img src="${item.filename}" alt=""/><span class="legend"><span lang="en" xml:lang="en" dir="ltr">${illustrationLabel(item, book.chapters.length)}</span> ${e(item.caption)}</span></a></li>`).join('')}</ol></nav>`
-    : '';
+  if (details.length) {
+    writePage(
+      'figures',
+      'Figures in words',
+      `<section class="figure-words"><h1 lang="en" xml:lang="en">Figures in words</h1>${details.join('')}</section>`,
+    );
+    entries.push(
+      '<li class="front-back"><a href="figures.xhtml" lang="en" xml:lang="en">Figures in words</a></li>',
+    );
+  }
+  // Kindle ignores linear="no" and would show these pages last, so everything has a real place:
+  // contents before the first chapter, figures in words at the back. One short chapter needs neither.
+  const showContents = entries.length > 2 || Boolean(toc[1]?.sections?.length);
   file(
     'EPUB/nav.xhtml',
     xhtml(
       'Contents',
       'en',
-      `<section id="toc"><h1>Contents</h1>${loiNav ? '<p class="index-links"><a href="#loi">Figures</a></p>' : ''}<nav epub:type="toc" title="Contents"><ol lang="${e(book.language)}" xml:lang="${e(book.language)}">${entries.join('')}</ol></nav></section>` +
-        loiNav +
-        (loiNav ? '<p class="index-links"><a href="#toc">Back to contents</a></p>' : '') +
+      `<section id="toc"><h1>Contents</h1><nav epub:type="toc" title="Contents"><ol lang="${e(book.language)}" xml:lang="${e(book.language)}">${entries.join('')}</ol></nav></section>` +
         '<nav epub:type="landmarks" hidden="hidden"><h2>Book navigation</h2><ol>' +
         '<li><a epub:type="titlepage" href="title.xhtml">Title page</a></li>' +
-        '<li><a epub:type="toc" href="nav.xhtml#toc">Contents</a></li>' +
+        (showContents ? '<li><a epub:type="toc" href="nav.xhtml#toc">Contents</a></li>' : '') +
         '<li><a epub:type="bodymatter" href="chapter-1.xhtml">Start reading</a></li>' +
         (book.sources.length
           ? '<li><a epub:type="bibliography" href="sources.xhtml">Sources and further reading</a></li>'
@@ -803,7 +904,7 @@ export async function buildParsedBook(
       '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">',
       '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">',
       `<dc:identifier id="book-id">${identifier}</dc:identifier>`,
-      `<dc:title>${e(book.title)}</dc:title>`,
+      `<dc:title>${e(coverTitle)}</dc:title>`,
       `<dc:language>${e(book.language)}</dc:language>`,
       book.creator ? `<dc:creator>${e(book.creator)}</dc:creator>` : '',
       book.description ? `<dc:description>${e(book.description)}</dc:description>` : '',
@@ -815,11 +916,12 @@ export async function buildParsedBook(
           `<item id="${item.id}" href="${item.href}" media-type="${item.type}"${item.properties ? ` properties="${item.properties}"` : ''}/>`,
       ),
       rtl ? '</manifest><spine page-progression-direction="rtl">' : '</manifest><spine>',
-      ...spine.map((id) => `<itemref idref="${id}"/>`),
-      '<itemref idref="nav" linear="no"/>',
-      ...Array.from(rendered.values(), ({ figure, values }) =>
-        values ? `<itemref idref="values-${figure.id}" linear="no"/>` : '',
-      ),
+      ...[
+        spine[0]!,
+        ...(showContents ? ['nav'] : []),
+        ...spine.slice(1),
+        ...(details.length ? ['figures'] : []),
+      ].map((id) => `<itemref idref="${id}"/>`),
       '</spine></package>',
     ].join(''),
   );
@@ -841,7 +943,7 @@ export async function buildParsedBook(
     .join('\n')
     .replace(/src="fig-([a-z0-9-]+)\.(?:png|jpg)"/g, (_, id: string) => {
       const entry = rendered.get(id)!;
-      entry.previewUrl ??= dataUrl(entry.asset.type, entry.asset.bytes);
+      entry.previewUrl ??= dataUrl(entry.asset!.type, entry.asset!.bytes);
       inlined += entry.previewUrl.length;
       invariant(
         inlined <= LIMITS.preview,
@@ -857,10 +959,11 @@ export async function buildParsedBook(
     cover,
     filename: safeFilename(book.title, 'application/epub+zip'),
     hash: await sha256(bytes),
-    wordCount: book.chapters.reduce(
-      (n, c) => n + c.markdown.split(/\s+/).filter(Boolean).length,
-      0,
-    ),
+    wordCount,
     warnings,
+    notes,
+    drawings: Array.from(rendered.values()).flatMap(({ figure, asset }) =>
+      asset && figure.kind !== 'image' ? [{ id: figure.id, bytes: asset.bytes }] : [],
+    ),
   };
 }

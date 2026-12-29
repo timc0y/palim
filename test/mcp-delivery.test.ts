@@ -82,7 +82,7 @@ test('MCP imports an owned image and creates an EPUB with repeated captions', as
     assert.equal(
       (
         chapter.match(
-          /<figcaption><a [^>]*href="nav\.xhtml#illustration-1" [^>]*class="figure-number">Figure 1\.<\/a> <span class="caption-text">A useful caption<\/span><\/figcaption>/g,
+          /<figcaption><span [^>]*class="figure-number">Figure 1\.<\/span> <span class="caption-text">A useful caption<\/span><\/figcaption>/g,
         ) ?? []
       ).length,
       2,

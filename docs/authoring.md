@@ -15,6 +15,24 @@ words and what to show. Agents get the same advice from the `get_guide` tool, wh
 [`examples/first-edition.json`](../examples/first-edition.json) is the full source of the sample
 book.
 
+## Sources
+
+Give a source an `id`, then mark the claim it supports:
+
+```markdown
+The first rise takes twelve to eighteen hours at 18°C.[@rise]
+```
+
+Palim turns the mark into a small numbered link to the source. It works in text, captions, notes and
+table cells.
+
+## Checking a draft
+
+Agents can call `check_book` before `create_book`. It returns layout warnings, pictures of the cover
+and drawings, and notes on the writing, such as a chapter that is mostly lists or a figure with no
+source. The notes come from fixed rules in [`src/editor.ts`](../src/editor.ts). They are suggestions
+and never stop a book.
+
 ## Choosing how to explain
 
 | The reader needs to see | Try                                                        |
@@ -46,6 +64,10 @@ The work has three stages: collect, review and publish.
 | `anatomy`, `equation`       | Structure and formulas                   |
 | `image`                     | A photograph, map or drawing you may use |
 
+- A `table` of words and numbers is real text. Sparklines and scores make it a picture.
+- A tall diagram is narrowed so its caption stays on the same page. Keep it to a few steps.
+- Label a plot's axes with `xUnit` and `yUnit`. In a `trace`, `"show": "range"` prints 12–18.
+- Chart values are written out at the back of the book unless the chapter already says them.
 - `alt` says what the figure shows. `caption` adds context or a source.
 - Put anything essential in the text too. Small labels are hard to read on a phone.
 - Images are PNG or JPEG, up to four million pixels each and 8 MiB for the book.
