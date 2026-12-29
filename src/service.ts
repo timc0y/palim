@@ -200,6 +200,7 @@ export class Palim {
         renders: user.daily_render_limit,
         sends: user.daily_send_limit,
         uploads: LIMITS.uploads,
+        checks: LIMITS.checks,
         emailUploadBytes: MAX_EMAIL_DOCUMENT_BYTES,
         retentionHours: LIMITS.retention / 3600,
       },

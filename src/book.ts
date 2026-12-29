@@ -544,7 +544,7 @@ function readingPreview(
     `<style>${PREVIEW_CSS}</style>`,
     '</head><body>',
     '<a lang="en" class="preview-skip" href="#reading-text">Skip to book text</a>',
-    `<div lang="en" class="preview-tools"><a href="/app#files-panel"><svg aria-hidden="true" viewBox="0 0 20 22" width="18" height="20">${palimMark(0, 0, 1, { front: 'currentColor', back: 'currentColor' })}</svg><span class="reader-name" aria-hidden="true">Palim</span>Open Shelf</a>`,
+    `<section lang="en" class="preview-tools" aria-label="Reading controls"><a href="/app#files-panel"><svg aria-hidden="true" viewBox="0 0 20 22" width="18" height="20">${palimMark(0, 0, 1, { front: 'currentColor', back: 'currentColor' })}</svg><span class="reader-name" aria-hidden="true">Palim</span>Open Shelf</a>`,
     '<div class="reading-options" dir="ltr">',
     '<div role="radiogroup" aria-label="Text size">',
     '<label title="Smaller text"><input type="radio" name="size" value="small" aria-label="Smaller text"/><span>A</span></label>',
@@ -552,7 +552,7 @@ function readingPreview(
     '<label title="Larger text"><input type="radio" name="size" value="large" aria-label="Larger text"/><span>A</span></label>',
     '</div>',
     '<label title="Use a sans-serif typeface"><input type="checkbox" id="sans" aria-label="Use a sans-serif typeface"/><span>Sans</span></label>',
-    '</div></div>',
+    '</div></section>',
     '<header class="preview-header">',
     // Kept small beside the title: the first paragraph must still start in the first view.
     // The title is the page heading, so the image carries no separate name.

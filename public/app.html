@@ -6,7 +6,9 @@
     <title>Studio · Palim</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/studio.css" />
     <link
       rel="preload"
@@ -81,8 +83,7 @@
               <a href="/privacy#protection">How your files are protected</a>.
             </p>
             <div class="login-links">
-              <a href="/privacy#processing">How we use your data</a
-              ><a href="/status#codes">Sign-in help</a>
+              <a href="/status#codes">Sign-in help</a>
             </div>
           </form>
           <form id="login-code-form" hidden>
@@ -496,7 +497,11 @@
                       >Connection guide</a
                     >
                     <a href="/palim-plugin.zip" download
-                      >Download Codex plugin<span class="plugin-host"> for palim.pages.dev</span></a
+                      ><span
+                        >Download Codex plugin<span class="plugin-host">
+                          for palim.pages.dev</span
+                        ></span
+                      ></a
                     >
                   </p>
                 </div>
@@ -581,6 +586,10 @@
                         <dd id="limit-renders"></dd>
                       </div>
                       <div>
+                        <dt>Draft checks by your agent</dt>
+                        <dd id="limit-checks"></dd>
+                      </div>
+                      <div>
                         <dt>File uploads</dt>
                         <dd id="limit-uploads"></dd>
                       </div>
@@ -616,7 +625,7 @@
             href="/privacy#amazon"
             target="_blank"
             rel="noopener"
-            aria-label="Amazon trademarks (opens in a new tab)"
+            aria-label="trademarks of Amazon (opens in a new tab)"
             >trademarks of Amazon</a
           >.
         </p>

@@ -51,6 +51,7 @@ function feedbackFor(area) {
       area.querySelector('button[type=submit]').before(box);
     else if (area.id === 'share-content') $('share-send').before(box);
     else if (area.id === 'files-panel') $('shelf').before(box);
+    else if (area.id === 'signin') area.prepend(box);
     else if (area.classList.contains('result'))
       area.insertBefore(box, area.querySelector('.actions'));
     else area.append(box);
@@ -919,7 +920,7 @@ function showShelfFilters(total, counts) {
   $('files-heading').hidden = !canFilter;
   shelfFilters.hidden = !canFilter;
   if (!canFilter) {
-    if (restoreFocus) $('shelf').querySelector('h3 button')?.focus();
+    if (restoreFocus) $('shelf').querySelector('h2 button')?.focus();
     return;
   }
   const states = Object.entries(SEND_STATES)
@@ -953,7 +954,7 @@ function focusShelfAfterRemoval(index) {
   const shelf = $('shelf');
   const after = [...shelf.children].slice(index).find((item) => !item.hidden);
   const next = after || shelf.querySelector('article:nth-last-child(1 of :not([hidden]))');
-  (next?.querySelector('h3 button') || $('empty-shelf-actions').querySelector('a')).focus();
+  (next?.querySelector('h2 button') || $('empty-shelf-actions').querySelector('a')).focus();
 }
 function showShelf(files) {
   const artifacts = files.filter((file) => file.kind === 'document');
@@ -980,7 +981,7 @@ function showShelf(files) {
     const item = document.createElement('article');
     item.className = 'shelf-item';
     item.dataset.state = a.sendState || 'none';
-    const title = document.createElement('h3');
+    const title = document.createElement('h2');
     item.setAttribute('aria-label', displayName);
     const details = document.createElement('button');
     details.type = 'button';
@@ -1273,6 +1274,7 @@ function showAccount(account) {
   if (limits) {
     updateDailyReset();
     $('limit-renders').textContent = limits.renders;
+    $('limit-checks').textContent = limits.checks;
     $('limit-uploads').textContent = limits.uploads;
     $('limit-sends').textContent = limits.sends;
     const retention = `${limits.retentionHours} hours`;

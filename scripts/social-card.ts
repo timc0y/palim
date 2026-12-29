@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { Resvg } from '@cf-wasm/resvg';
 import { PALIM_FONTS, PALIM_PALETTE } from '../src/book-styles.js';
 import { PALIM_MARK_COLOUR, PALIM_MARK_GRID, palimMark, coverSvg } from '../src/figures.js';
 import { rasterize } from '../src/raster.js';
@@ -38,3 +39,19 @@ const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect 
 await writeFile('public/icons/folio.svg', lockupMark);
 await writeFile('public/mark.svg', tile);
 await writeFile('plugins/palim/assets/mark.svg', tile);
+
+// Safari's tab and phone home screens want bitmaps. Phones round the corners themselves.
+const icon = async (svg: string, value: number) =>
+  (await Resvg.async(svg, { fitTo: { mode: 'width', value } })).render().asPng();
+await writeFile('public/apple-touch-icon.png', await icon(tile.replace(' rx="8"', ''), 180));
+const small = await icon(tile, 32);
+const header = Buffer.alloc(22);
+header.writeUInt16LE(1, 2); // an icon file
+header.writeUInt16LE(1, 4); // holding one image
+header.writeUInt8(32, 6);
+header.writeUInt8(32, 7);
+header.writeUInt16LE(1, 10);
+header.writeUInt16LE(32, 12);
+header.writeUInt32LE(small.length, 14);
+header.writeUInt32LE(header.length, 18);
+await writeFile('public/favicon.ico', Buffer.concat([header, small]));

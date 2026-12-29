@@ -120,7 +120,7 @@ def check_shelf_rows(page):
         bounds = action.bounding_box()
         assert bounds['height'] >= 44 and bounds['width'] >= 44, 'Shelf touch target too small'
     for row in page.locator('#shelf article').all():
-        heading = row.get_by_role('heading', level=3)
+        heading = row.get_by_role('heading', level=2)
         copy_label = row.locator('.file-tag:not(.file-tag--warn)')
         name = heading.get_by_role('button').inner_text()
         if copy_label.count():
@@ -652,7 +652,7 @@ try:
                 browser_page.locator('.privacy-link').press('Enter')
             policy_page = policy_tab.value
             expect(policy_page).to_have_url(ORIGIN + '/privacy')
-            expect(policy_page.get_by_role('heading', name='Privacy & limits', exact=True)).to_be_visible()
+            expect(policy_page.get_by_role('heading', name='Privacy & terms', exact=True)).to_be_visible()
             policy_page.screenshot(path=str(ARTIFACTS / 'privacy-mobile.png'))
             policy_page.locator('a[href="/status"]').click()
             expect(policy_page.locator('#capacity dd')).to_have_count(5)
@@ -686,7 +686,7 @@ try:
             expect(policy_page.locator('#studio-title')).to_have_text('Shelf')
             expect(policy_page.locator('#signin')).to_be_visible()
             policy_page.go_back()
-            expect(policy_page.get_by_role('heading', name='Privacy & limits')).to_be_visible()
+            expect(policy_page.get_by_role('heading', name='Privacy & terms')).to_be_visible()
             policy_page.get_by_role('link', name='Studio', exact=True).click()
             policy_page.locator('#signin').wait_for(state='visible')
             policy_page.close()
@@ -2085,7 +2085,7 @@ try:
             rows = browser_page.locator('#shelf .shelf-item')
             count = rows.count()
             assert count >= 2
-            name = rows.last.get_by_role('heading', level=3).inner_text()
+            name = rows.last.get_by_role('heading', level=2).inner_text()
             prompts = []
             def keep_file(dialog):
                 prompts.append(dialog.message)

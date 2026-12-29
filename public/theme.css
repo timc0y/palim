@@ -227,6 +227,10 @@ select {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Headings take focus so a screen reader announces the new view; there is nothing to press. */
+:is(h1, h2, h3, main)[tabindex='-1']:focus-visible {
+  outline: 0;
+}
 
 /* Quiet controls: links and disclosures outside a sentence. The label sits on the page
    edge at rest; its padding hangs into the margin, so hover and focus have room. */
@@ -246,7 +250,7 @@ select {
 .consent-account .plain-button,
 #resend-login,
 #load-example,
-.shelf-item h3 button,
+.shelf-item h2 button,
 .connect__body summary,
 .setup-help summary,
 #address-setup > summary,
@@ -276,7 +280,7 @@ select {
     .consent-account .plain-button,
     #resend-login,
     #load-example,
-    .shelf-item h3 button,
+    .shelf-item h2 button,
     .connect__body summary,
     .setup-help summary,
     #address-setup > summary,
@@ -291,7 +295,7 @@ select {
 .login-recipient .plain-button,
 .consent-account .plain-button,
 #load-example,
-.shelf-item h3 button,
+.shelf-item h2 button,
 .connect__body summary,
 .setup-help summary,
 #address-setup > summary,

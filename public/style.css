@@ -451,6 +451,8 @@ form.consent-actions button {
   font-variant-numeric: tabular-nums;
 }
 #refresh-status {
+  flex: none;
+  white-space: nowrap;
   min-height: var(--target);
   padding-inline: 1rem;
 }
@@ -504,6 +506,9 @@ form.consent-actions button {
 }
 .prose .help h2 {
   margin: 0 0 0.75rem;
+}
+.help p {
+  margin-bottom: 0;
 }
 .help :is(p, li) {
   max-width: 36rem;

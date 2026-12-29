@@ -453,6 +453,7 @@ html:has(#writing-view[open]) {
     overflow-wrap: anywhere;
   }
   #writing-view #finish-writing {
+    grid-column: 2 / -1;
     justify-self: end;
   }
   #writing-view #chapter-jump {
@@ -758,6 +759,11 @@ input[type='file'] {
 
 .signin-panel .action-feedback {
   margin: 0;
+}
+/* What just happened comes before what to do next. */
+#signin > .action-feedback,
+#files-panel > .action-feedback {
+  margin: 0 0 1.25rem;
 }
 
 #create-form [aria-invalid='true'] + .field-help {
@@ -1254,7 +1260,7 @@ input[type='file'] {
   height: 77.6%;
 }
 
-.shelf-item > h3 {
+.shelf-item > h2 {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1262,7 +1268,7 @@ input[type='file'] {
   letter-spacing: -0.015em;
 }
 
-.shelf-item h3 button {
+.shelf-item h2 button {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -1602,6 +1608,7 @@ input[type='file'] {
 .sender-controls,
 #agent-setup,
 .token-secret-row {
+  margin-top: 0.5rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
   align-items: stretch;
@@ -1690,10 +1697,6 @@ input[type='file'] {
   min-height: var(--target);
   color: var(--ink);
   font: 500 0.875rem/1.3 var(--ui);
-}
-
-.connection-links .plugin-host {
-  margin-inline-start: 0.25em;
 }
 
 .token-badge[data-state='none'] {
@@ -2099,6 +2102,10 @@ input[type='file'] {
   .grant-item {
     grid-template-columns: 1fr;
   }
+  /* The button's own padding hangs into the margin, so its label meets the text above. */
+  .grant-item > .row-actions {
+    margin-inline-start: -0.6875rem;
+  }
 
   @container reader-list (min-width: 16rem) {
     .reader-item:has(.default-address) {
@@ -2205,8 +2212,6 @@ input[type='file'] {
 .login-links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 1rem;
   font-size: 0.8125rem;
   margin-bottom: -0.625rem;
 }
@@ -2346,7 +2351,7 @@ input[type='file'] {
       margin: 0;
       border-radius: 0;
     }
-    & > h3 {
+    & > h2 {
       grid-row: 2;
       font-size: 1.75rem;
       letter-spacing: -0.025em;
