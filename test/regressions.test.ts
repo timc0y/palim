@@ -4,9 +4,11 @@ import JSZip from 'jszip';
 import { authRoute, returnPath, session } from '../src/auth.js';
 import { buildBook } from '../src/book.js';
 import { mcpFetch } from '../src/mcp.js';
+import { coverSvg, renderFigureSvg } from '../src/figures.js';
 import { rasterize } from '../src/raster.js';
 import { BookSchema, LIMITS } from '../src/schema.js';
 import { reportCapacity } from '../src/status.js';
+import { printMaths } from '../public/maths.js';
 import { fixture, pdf, sampleImage } from './helpers.js';
 
 // Each of these reproduces a defect found by review before the fix beside it.
@@ -161,4 +163,203 @@ test('sign-out sends people back to this site only', async () => {
     f.env,
   );
   assert.equal(response!.headers.get('Location'), '/app');
+});
+
+const about = { id: 'f', alt: 'A figure', caption: 'What it shows.' };
+const book = (markdown: string, extra: object = {}) =>
+  BookSchema.parse({ title: 'Test', chapters: [{ title: 'One', markdown }], ...extra });
+const lettering = (svg: string) =>
+  Array.from(svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g), ([, text]) => text);
+
+test('a French chart can draw a number in the thousands', async () => {
+  const built = await buildBook(
+    book('![Rent](figure:f)', {
+      language: 'fr',
+      figures: [
+        {
+          ...about,
+          kind: 'bars',
+          unit: '€ par an',
+          data: [{ label: 'Loyer', value: 12500 }],
+          source: 'Relevé',
+        },
+      ],
+    }),
+  );
+  assert.equal(built.drawings.length, 1);
+});
+
+test('a cover leaves out characters it cannot draw instead of printing boxes', async () => {
+  const without = new Set(['☕', '커', '피']);
+  assert.deepEqual(lettering(coverSvg('Coffee ☕', undefined, undefined, 0, without)), ['Coffee']);
+  assert.deepEqual(lettering(coverSvg('커피!', undefined, undefined, 0, without)), []);
+  assert.notEqual(
+    coverSvg('커피!', undefined, undefined, 0, without),
+    coverSvg('피커!', undefined, undefined, 0, without),
+    'the drawing still comes from the whole title',
+  );
+  assert.deepEqual((await buildBook(book('Hi.', { title: 'Cafe\u0301' }))).warnings, []);
+});
+
+test('chart and scale labels are left out or given room before a word is split', () => {
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const values = months.map((_, i) => i);
+  for (const series of [['Rain'], ['Rain', 'Sun']]) {
+    const [figure] = book('![x](figure:f)', {
+      figures: [
+        {
+          ...about,
+          kind: 'plot',
+          xLabels: months,
+          series: series.map((label) => ({ label, values })),
+        },
+      ],
+    }).figures;
+    const drawn = lettering(renderFigureSvg(figure as never)).filter((text) =>
+      /^[A-Z]/.test(text!),
+    );
+    assert.ok(drawn.includes('Jan') && drawn.includes('Mar'));
+    assert.ok(
+      drawn.every((text) => [...months, ...series].includes(text!)),
+      drawn.join(),
+    );
+  }
+  const [plate] = book('![x](figure:f)', {
+    figures: [
+      {
+        ...about,
+        kind: 'anatomy',
+        scale: ['Start of file', '16 bytes', '32 bytes', '48 bytes', 'End of file'],
+        rows: [{ offset: 'Second floor, north wing', fields: [{ label: 'Head' }] }],
+      },
+    ],
+  }).figures;
+  assert.ok(lettering(renderFigureSvg(plate as never)).some((text) => text!.startsWith('Start')));
+});
+
+test('a formula with a part that would not be drawn is refused', () => {
+  const equation = (parts: object) => () =>
+    book('![x](figure:f)', { figures: [{ ...about, kind: 'equation', ...parts }] });
+  assert.throws(equation({ expression: 'a + b', suffix: '= 12' }), /stand beside a fraction/);
+  assert.throws(
+    equation({ expression: 'a', fraction: { numerator: '1', denominator: '2' } }),
+    /not both/,
+  );
+  assert.throws(
+    () =>
+      book('![x](figure:f)', {
+        figures: [
+          {
+            ...about,
+            kind: 'table',
+            columns: [{ label: 'a' }, { label: 'b' }],
+            rows: [{ cells: ['x', 5] }],
+          },
+        ],
+      }),
+    /numbers in quotes/,
+  );
+});
+
+test('text that would print as code is named in a warning', async () => {
+  const { warnings } = await buildBook(
+    book(
+      'See [part two](#two) and H<sub>2</sub>O, but a < b > c and `<br>` are fine.\n\n[^1]: A note.',
+    ),
+  );
+  assert.equal(warnings.length, 2, warnings.join('\n'));
+  assert.match(warnings.join(), /\[part two\]\(#two\), <sub>/);
+  assert.match(warnings.join(), /chapter’s footnotes/);
+});
+
+test('a citation in a drawn table is cited beside its values, and Japanese lines can break', async () => {
+  const built = await buildBook(
+    book('個人差が大きいことが知られています[@s]。\n\n![x](figure:f)', {
+      language: 'ja',
+      sources: [{ id: 's', title: 'S', url: 'https://example.com' }],
+      figures: [
+        {
+          ...about,
+          kind: 'table',
+          columns: [{ label: 'a' }, { label: 'b' }],
+          rows: [{ cells: ['x [@s]', { score: 3 }] }],
+        },
+      ],
+    }),
+  );
+  const zip = await JSZip.loadAsync(built.bytes);
+  const page = (name: string) => zip.file(`EPUB/${name}.xhtml`)!.async('string');
+  assert.match(await page('figures'), /<td>x <a [^>]*class="citation"/);
+  assert.match(await page('chapter-1'), /知られてい<span class="cited">ます<a /);
+});
+
+test('a power after a root or a fraction belongs to all of it', () => {
+  assert.equal(printMaths('$\\sqrt{x}^2$'), '(√x)²');
+  assert.equal(printMaths('$\\frac{a}{b}^2$'), '(a/b)²');
+});
+
+test('a file host that cannot be reached is reported as the file being unavailable', async (t) => {
+  const f = await fixture();
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new TypeError('connection refused');
+  });
+  await assert.rejects(
+    f.palim.importHostFile('alice', {
+      download_url: 'https://files.example.com/a.pdf',
+      filename: 'a',
+    }),
+    { code: 'FILE_UNAVAILABLE' },
+  );
+});
+
+test('a value between two times of day is given its own time', async () => {
+  const positions = async (xLabels: string[], values: number[]) => {
+    const built = await buildBook(
+      book('![x](figure:f)', {
+        figures: [{ ...about, kind: 'plot', xLabels, series: [{ label: 'a', values }] }],
+      }),
+    );
+    const zip = await JSZip.loadAsync(built.bytes);
+    const page = await zip.file('EPUB/figures.xhtml')!.async('string');
+    return Array.from(page.matchAll(/<tr><td>([^<]+)/g), ([, at]) => at);
+  };
+  assert.deepEqual(await positions(['11pm', '1am', '3am'], [5, 4, 3, 2, 1]), [
+    '11pm',
+    '12am',
+    '1am',
+    '2am',
+    '3am',
+  ]);
+  assert.deepEqual(await positions(['09:00', '10:00'], [1, 2, 3]), ['09:00', '09:30', '10:00']);
+  assert.deepEqual(await positions(['1.2', '1.4'], [1, 2, 3]), ['1.2', '1.3', '1.4']);
+});
+
+test('a label split in the middle is reported, and a roomy one is not', async () => {
+  const plate = (span: number) =>
+    buildBook(
+      book('![x](figure:f)', {
+        figures: [
+          {
+            ...about,
+            kind: 'anatomy',
+            rows: [
+              { offset: 'Before', fields: [{ label: 'Awake' }, { label: 'Fast asleep', span }] },
+            ],
+          },
+        ],
+      }),
+    );
+  assert.deepEqual((await plate(3)).warnings, []);
+  assert.match((await plate(40)).warnings.join(), /splits “Awake” in the middle/);
+});
+
+test('an abbreviation spelled out with a suffix counts as explained', async () => {
+  const text = (first: string) =>
+    `${first} It helps. CBT-I is short. Doctors offer CBT often. ${'The night is long and quiet here. '.repeat(90)}`;
+  const notes = async (first: string) => (await buildBook(book(text(first)))).notes.join();
+  assert.doesNotMatch(
+    await notes('Cognitive behavioural therapy for insomnia (CBT-I).'),
+    /without/,
+  );
+  assert.match(await notes('Ask about CBT today.'), /CBT: used without/);
 });

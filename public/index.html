@@ -35,6 +35,7 @@
       content="Palim — Send your chats to your Kindle. The black cover of One stop of light."
     />
     <meta name="twitter:image" content="https://palim.pages.dev/og.png" />
+    <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
@@ -58,6 +59,7 @@
           ><img src="/icons/folio.svg" width="20" height="22" alt="" />Palim</a
         >
         <nav class="top-nav" aria-label="Primary">
+          <a href="#mcp-dock">Connect an agent</a>
           <a href="/app#create-panel">Studio</a>
         </nav>
       </header>
@@ -70,7 +72,7 @@
               Ask your agent, or paste the text. Palim turns it into a short illustrated book you
               can read away from your phone.
             </p>
-            <div class="try" id="covers-try">
+            <div class="try">
               <label for="try-title">Give it a title</label>
               <input
                 id="try-title"
@@ -90,9 +92,7 @@
               </div>
             </div>
             <div class="hero-actions">
-              <a class="cta-primary" id="try-make" href="/app#create-panel" data-carry
-                >Make this book</a
-              >
+              <a class="cta-primary" href="/app#create-panel" data-carry>Make this book</a>
               <a class="quiet-link" id="try-keep" href="/cover" data-carry>Save the cover</a>
             </div>
           </div>
@@ -112,31 +112,48 @@
           </div>
         </section>
 
-        <section class="sample" id="sample" tabindex="-1" aria-labelledby="sample-title">
-          <div class="sample-ask" data-copy-group>
-            <h2 id="sample-title">Try asking</h2>
-            <p id="chat-prompt" data-copy-source>
-              Make me a short Kindle field guide to shutter speed. Illustrate how exposure works,
-              give me a three-shot exercise and send it to my Kindle.
+        <section class="ideas" id="ideas" tabindex="-1" aria-labelledby="ideas-title">
+          <h2 id="ideas-title">What would you ask for?</h2>
+          <fieldset id="idea-covers" hidden>
+            <legend class="sr-only">Choose a book to see how to ask for it</legend>
+            <template
+              ><label class="idea"
+                ><input type="radio" name="idea" autocomplete="off" /><span
+                  class="cover-sketch"
+                  aria-hidden="true"
+                  ><strong class="sketch-title"></strong><span class="sketch-author"></span
+                  ><svg viewBox="0 0 1200 1600"><path /></svg></span></label
+            ></template>
+          </fieldset>
+          <div class="idea-ask" data-copy-group>
+            <p id="chat-prompt" data-copy-source aria-live="polite">
+              Turn this chat into a short illustrated book and send it to my Kindle.
             </p>
-            <div class="sample-actions">
-              <button
-                class="secondary"
-                type="button"
-                data-copy
-                data-copy-label="Example prompt"
-                id="copy-prompt"
-                aria-labelledby="copy-prompt sample-title"
-                aria-describedby="prompt-feedback"
-                hidden
-              >
-                Copy
-              </button>
-              <a class="quiet-link" href="/sample.epub" download="one-stop-of-light.epub"
-                >Download the book</a
-              >
-            </div>
+            <button
+              type="button"
+              data-copy
+              data-copy-label="Request"
+              id="copy-prompt"
+              aria-labelledby="copy-prompt ideas-title"
+              aria-describedby="prompt-feedback"
+              hidden
+            >
+              Copy
+            </button>
             <p class="line__feedback sr-only" id="prompt-feedback" role="status"></p>
+          </div>
+        </section>
+
+        <section class="sample" id="sample" tabindex="-1" aria-labelledby="sample-title">
+          <div class="sample-ask">
+            <h2 id="sample-title">Then it’s a real book.</h2>
+            <p>
+              Chapters, drawings and a table of contents, set for a small screen. This one explains
+              shutter speed.
+            </p>
+            <a class="cta-secondary" href="/sample.epub" download="one-stop-of-light.epub"
+              >Download the book</a
+            >
           </div>
           <figure class="book-frame" aria-label="Preview of an illustrated Palim Kindle edition">
             <div class="book-spread">
@@ -363,9 +380,18 @@
           <p class="starts-note">
             Your files are encrypted, and deleted after 24 hours. No trackers.
             <a href="/privacy#protection">How your files are protected</a>.<br />
-            Free, with 20 new books and 20 sends a day.
+            Free and <a href="https://github.com/timc0y/palim" rel="noreferrer">open source</a>,
+            with 20 new books and 20 sends a day.
             <a href="/status#kindle">Set up your Kindle</a> before your first send.
           </p>
+        </section>
+
+        <section class="finale" id="finale" aria-labelledby="finale-title">
+          <div>
+            <h2 id="finale-title">Read something good tonight.</h2>
+            <a class="cta-primary" href="/app#create-panel">Make a book</a>
+          </div>
+          <canvas aria-hidden="true"></canvas>
         </section>
       </main>
 

@@ -1,3 +1,4 @@
+import { IDEAS } from '../public/ideas.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -717,6 +718,38 @@ test('errors tell an agent what to do next, before and after a tool runs', async
     f.sql.prepare('DELETE FROM reader_destinations WHERE owner=?').run('alice');
     const homeless = output(await call('send_document', { artifactId: book.artifactId }));
     assert.match(String(homeless.nextStep), /https:\/\/palim\.example\/app#studio-settings/);
+    assert.equal(f.sent.length, 0);
+  } finally {
+    await c.close();
+  }
+});
+
+test('an app can offer ready-made requests, filled in with the person’s own words', async () => {
+  const f = await fixture();
+  const c = await connect(f);
+  try {
+    const { prompts } = await c.client.listPrompts();
+    assert.deepEqual(
+      prompts.map(({ name }) => name),
+      IDEAS.map(({ name }) => name),
+    );
+    assert.ok(prompts.every(({ title, description }) => title && !description?.includes('{}')));
+    const text = async (name: string, args?: Record<string, string>) => {
+      const { messages } = await c.client.getPrompt({ name, arguments: args });
+      const content = messages[0]!.content;
+      assert.equal(messages.length, 1);
+      assert.equal(messages[0]!.role, 'user');
+      return content.type === 'text' ? content.text : '';
+    };
+    assert.match(
+      await text('trip_guide', { place: 'Kyoto $& Nara' }),
+      /my trip to Kyoto \$& Nara and/,
+    );
+    assert.match(
+      await text('chat_to_book'),
+      /^Turn this chat into .*\n\nUse Palim\. Read get_guide/,
+    );
+    await assert.rejects(text('trip_guide'), /place/);
     assert.equal(f.sent.length, 0);
   } finally {
     await c.close();

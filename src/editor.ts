@@ -22,7 +22,7 @@ interface Draft {
 
 // Japanese and Chinese put no spaces between words; about two characters make one.
 const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu;
-const count = (text: string) =>
+export const count = (text: string) =>
   Math.ceil((text.match(UNSPACED)?.length ?? 0) / 2) +
   text
     .replace(UNSPACED, ' ')
@@ -279,7 +279,7 @@ export function editorNotes(book: Book): string[] {
       (name) =>
         all.split(new RegExp(`\\b${name}\\b`)).length > 2 &&
         !new RegExp(
-          `\\(${name}\\)|\\b${name}s? \\(|\\b${name},? (?:is|means|stands|short|or)\\b|\\b${name}, (?:the|a|an|which)\\b|\\b(?:called|known as) ${name}\\b`,
+          `\\(${name}(?:-\\w+)?\\)|\\b${name}s? \\(|\\b${name},? (?:is|means|stands|short|or)\\b|\\b${name}, (?:the|a|an|which)\\b|\\b(?:called|known as|or) ${name}\\b`,
         ).test(all) &&
         !['ISO', 'USB', 'PDF', 'EPUB', 'BBC', 'USA', 'NASA', 'HTML', 'HTTP', 'JSON'].includes(name),
     );

@@ -112,24 +112,27 @@ const widePlate = {
     ),
 };
 
-const tableCell = z.union([
-  text(120),
-  z
-    .object({
-      sparkline: z.array(z.number().finite()).min(2).max(24),
-    })
-    .strict(),
-  z
-    .object({
-      score: z.number().int().min(0).max(10),
-      max: z.number().int().min(1).max(10).default(5),
-    })
-    .strict()
-    .refine(
-      ({ score, max }) => score <= max,
-      'A score can’t be more than its max, which is 5 unless you set it',
-    ),
-]);
+const tableCell = z.union(
+  [
+    text(120),
+    z
+      .object({
+        sparkline: z.array(z.number().finite()).min(2).max(24),
+      })
+      .strict(),
+    z
+      .object({
+        score: z.number().int().min(0).max(10),
+        max: z.number().int().min(1).max(10).default(5),
+      })
+      .strict()
+      .refine(
+        ({ score, max }) => score <= max,
+        'A score can’t be more than its max, which is 5 unless you set it',
+      ),
+  ],
+  'Give a cell as text, with numbers in quotes, or as {"sparkline": [2, 5, 3]} or {"score": 4}',
+);
 
 export const FigureSchema = z.discriminatedUnion('kind', [
   z
@@ -171,7 +174,11 @@ export const FigureSchema = z.discriminatedUnion('kind', [
           'Spread evenly from the first value to the last, so there can be fewer than values.',
         ),
       xUnit: label(40).optional().describe('What runs along the bottom, such as Temperature, °C.'),
-      yUnit: label(40).optional().describe('What the height shows, such as % of top speed.'),
+      yUnit: label(40)
+        .optional()
+        .describe(
+          'What the height shows, such as % of top speed. With one series, its label is printed just before this, so don’t repeat it.',
+        ),
       yRange: z.tuple([z.number().finite(), z.number().finite()]).optional(),
       series: z
         .array(
@@ -337,20 +344,32 @@ export const FigureSchema = z.discriminatedUnion('kind', [
       ...figureBase,
       ...widePlate,
       kind: z.literal('anatomy'),
-      unit: label(24).optional(),
-      scale: z.array(label(24)).min(2).max(8).optional(),
+      scale: z
+        .array(label(24))
+        .min(2)
+        .max(8)
+        .optional()
+        .describe('Spread evenly along the top, such as 10pm, 1am, 4am, 7am.'),
       rows: z
         .array(
           z
             .object({
-              offset: label(24).optional(),
+              offset: label(24).optional().describe('The row’s name, printed at its left.'),
               fields: z
                 .array(
                   z
                     .object({
                       label: label(60),
-                      span: z.number().finite().positive().default(1),
-                      emphasis: z.enum(['normal', 'filled', 'muted']).optional(),
+                      span: z
+                        .number()
+                        .finite()
+                        .positive()
+                        .default(1)
+                        .describe('How wide it is beside the others in its row, such as hours.'),
+                      emphasis: z
+                        .enum(['normal', 'filled', 'muted'])
+                        .optional()
+                        .describe('filled is black, muted is pale grey.'),
                     })
                     .strict(),
                 )
@@ -403,6 +422,15 @@ export const FigureSchema = z.discriminatedUnion('kind', [
     .refine(
       (v) => Boolean(v.expression || v.fraction),
       'Supply an expression or a fraction for an equation figure.',
+    )
+    // Anything the drawing would leave out is refused, so a formula is never quietly wrong.
+    .refine(
+      (v) => !(v.expression && v.fraction),
+      'Use expression or fraction, not both. What stands beside a fraction goes in prefix and suffix.',
+    )
+    .refine(
+      (v) => v.fraction || !(v.prefix || v.suffix),
+      'prefix and suffix stand beside a fraction. Without one, write the whole line in expression.',
     ),
   z
     .object({

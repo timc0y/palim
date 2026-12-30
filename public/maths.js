@@ -107,6 +107,9 @@ function shift(map, text) {
 }
 const group = (text) => (/^(?:[\d.]+|\p{L}+|[√]?\([^()]*\))$/u.test(text) ? text : `(${text})`);
 
+// A power after a root or a fraction belongs to all of it.
+const whole = (text, power) => (power ? `(${text})` : text);
+
 /** One formula in plain characters, or null when they can’t carry it faithfully. */
 export function plainMaths(source) {
   let text = source.trim().replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^{}\\]*)\}/g, '$1');
@@ -122,10 +125,12 @@ export function plainMaths(source) {
         /([\^_])(?:\{([^{}\\^_]*)\}|([^\s{}\\^_]))/g,
         (mark, kind, inner, one) => shift(kind === '^' ? RAISED : LOWERED, inner ?? one) ?? mark,
       )
-      .replace(/\\sqrt\{([^{}\\^_]*)\}/g, (_, inner) => '√' + group(inner))
+      .replace(/\\sqrt\{([^{}\\^_]*)\}(?=\s*([\^²³¹⁰⁴-⁹⁺⁻⁽ⁿⁱ])?)/g, (_, inner, power) =>
+        whole('√' + group(inner), power),
+      )
       .replace(
-        /\\[dt]?frac\{([^{}\\^_]*)\}\{([^{}\\^_]*)\}/g,
-        (_, top, bottom) => `${group(top)}/${group(bottom)}`,
+        /\\[dt]?frac\{([^{}\\^_]*)\}\{([^{}\\^_]*)\}(?=\s*([\^²³¹⁰⁴-⁹⁺⁻⁽ⁿⁱ])?)/g,
+        (_, top, bottom, power) => whole(`${group(top)}/${group(bottom)}`, power),
       );
   }
   if (/[\\{}^_&]/.test(text)) return null;

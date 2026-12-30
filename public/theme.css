@@ -69,6 +69,7 @@
 
 :root {
   --stage: #f2f2f2;
+  --horizon: #b4b4b8;
   /* Linear interpolation from 24rem to 80rem. At the wide end the
      72rem text area has two 4rem margins. Beyond it only margins grow. */
   --page-width: 72rem;
@@ -589,6 +590,7 @@ button:is([aria-busy='true'], [data-busy]) {
   :root {
     color-scheme: dark;
     --stage: #1e1e20;
+    --horizon: #6a6a6e;
     --paper: #131314;
     --surface: #131314;
     --inset: #1c1c1e;

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Studio · Palim</title>
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
@@ -263,8 +264,8 @@
                         aria-describedby="file-info"
                         type="file"
                         accept=".epub,.pdf,application/epub+zip,application/pdf"
-                        required
-                    /></label>
+                        required /><canvas id="drop-horizon" aria-hidden="true"></canvas
+                    ></label>
                     <p id="file-error" class="file-error" role="alert" hidden></p>
                     <p id="file-note" class="field-help" hidden>
                       <span id="email-limit-note">This file is too large to email.</span> To send
@@ -317,14 +318,17 @@
                 ></div>
               </div>
               <div id="shelf" class="shelf"></div>
-              <h2 id="empty-shelf-title" hidden>Nothing here yet</h2>
-              <p class="field-help" id="empty-shelf-help" hidden>
-                Books and files stay here for 24 hours.
-              </p>
-              <nav id="empty-shelf-actions" class="actions" aria-label="Add a file" hidden>
-                <a class="button secondary" data-studio-view href="#create-panel">Create a book</a>
-                <a class="button secondary" data-studio-view href="#upload-panel">Send a file</a>
-              </nav>
+              <div id="empty-shelf" hidden>
+                <h2 id="empty-shelf-title">Nothing here yet</h2>
+                <p class="field-help" id="empty-shelf-help">
+                  Books and files stay here for 24 hours.
+                </p>
+                <nav id="empty-shelf-actions" class="actions" aria-label="Add a file">
+                  <a class="button" data-studio-view href="#create-panel">Create a book</a>
+                  <a class="button secondary" data-studio-view href="#upload-panel">Send a file</a>
+                </nav>
+                <canvas aria-hidden="true"></canvas>
+              </div>
               <div id="shelf-arrival" hidden></div>
               <template id="arrival-help">
                 <details class="arrival-help">
@@ -404,16 +408,6 @@
                       ></span>
                     </div>
                     <div class="amazon-link">
-                      <a
-                        id="open-amazon"
-                        class="button secondary"
-                        href="https://www.amazon.com/hz/mycd/myx"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Open Amazon (opens in a new tab)"
-                        aria-describedby="amazon-steps"
-                        >Open Amazon</a
-                      >
                       <select id="amazon-store" aria-label="Your Amazon store" autocomplete="off">
                         <option value="com">Amazon.com</option>
                         <option value="co.uk" data-zone="London|Dublin">Amazon.co.uk</option>
@@ -431,6 +425,16 @@
                         <option value="com.br" data-zone="Sao_Paulo">Amazon.com.br</option>
                         <option value="com.mx" data-zone="Mexico_City">Amazon.com.mx</option>
                       </select>
+                      <a
+                        id="open-amazon"
+                        class="button secondary"
+                        href="https://www.amazon.com/hz/mycd/myx"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open Amazon (opens in a new tab)"
+                        aria-describedby="amazon-steps"
+                        >Open Amazon</a
+                      >
                     </div>
                     <ol class="field-help" id="amazon-steps">
                       <li>Choose <b>Preferences</b>, then <b>Personal Document Settings</b>.</li>

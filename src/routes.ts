@@ -161,6 +161,7 @@ export async function appFetch(request: Request, env: Env): Promise<Response> {
     // Public fonts are anonymous resources, including in an opaque-origin preview sandbox.
     const headers = new Headers(asset.headers);
     headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Cache-Control', 'public, max-age=604800');
     return new Response(asset.body, { status: asset.status, headers });
   }
   return asset;

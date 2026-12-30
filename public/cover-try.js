@@ -58,8 +58,12 @@ export function tryCover({ carried = null, changed = () => {} } = {}) {
     plain.checked = carried.plain === true;
     if (Number.isInteger(carried.drawing)) turn = Math.min(99, Math.max(0, carried.drawing));
   }
-  // A browser can also restore what was typed before the page was left.
-  if (title.value !== title.defaultValue || author?.value || plain.checked || turn) change(true);
+  const restore = () => {
+    if (title.value !== title.defaultValue || author?.value || plain.checked || turn) change(true);
+  };
+  restore();
+  // Going back restores what was chosen here, but only after this script has run.
+  addEventListener('pageshow', restore);
 
   for (const link of document.querySelectorAll('[data-carry]'))
     link.addEventListener('click', () => {

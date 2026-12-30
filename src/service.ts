@@ -79,7 +79,7 @@ export function publicReceipt(row: Delivery) {
       row.state === 'submitted'
         ? 'Cloudflare accepted this email submission. Amazon import and device receipt are not confirmed. It can arrive within minutes or take a few hours. If it doesn’t, the user should check that this sender is approved on Amazon.'
         : row.state === 'rejected'
-          ? 'The provider rejected the request. It was not automatically retried.'
+          ? 'The email was refused, so nothing was sent. If the user wants to try again, send it with resendOf set to this deliveryId.'
           : row.state === 'unknown'
             ? 'The email may or may not have been submitted. No second copy was sent.'
             : 'This delivery is being submitted. Do not resend it.',
@@ -500,18 +500,24 @@ export class Palim {
     const url =
       typeof file.download_url === 'string' ? publicFileUrl(file.download_url) : file.download_url;
     await this.store.admit(owner, 'upload');
+    const unavailable = new PalimError(
+      'FILE_UNAVAILABLE',
+      'The host could not provide this file. Reattach it or upload it in Palim.',
+    );
+    // A host that is down or slow throws here, and says no more than a refusal would.
     const response = await fetch(url, {
       redirect: 'manual',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(20000),
+    }).catch(() => {
+      throw unavailable;
     });
-    invariant(
-      response.ok,
-      'FILE_UNAVAILABLE',
-      'The host could not provide this file. Reattach it or upload it in Palim.',
-    );
-    return this.saveUpload(owner, await readBytes(response, LIMITS.upload), file.filename, image);
+    if (!response.ok) throw unavailable;
+    const bytes = await readBytes(response, LIMITS.upload).catch((error) => {
+      throw error instanceof PalimError ? error : unavailable;
+    });
+    return this.saveUpload(owner, bytes, file.filename, image);
   }
   async send(owner: string, artifactId: string, resendOf?: string, destinationId?: string) {
     const user = await this.store.user(owner),

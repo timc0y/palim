@@ -216,11 +216,12 @@ function drawingFor(title, drawings, turn = 0) {
  * @param {string} title
  * @param {number} top Where the lettering ends. Nothing is drawn above it.
  * @param {number} [turn] Another drawing for the same title.
+ * @param {number} [cell] The size of a dot. Small covers read better with fewer, larger ones.
  */
-export function coverArt(title, top, turn = 0) {
+export function coverArt(title, top, turn = 0, cell = COVER_CELL) {
   if (top > HEIGHT - 260) return '';
   const light = drawingFor(title, DRAWINGS, turn);
-  return dots(WIDTH, HEIGHT, COVER_CELL, (x, y) =>
+  return dots(WIDTH, HEIGHT, cell, (x, y) =>
     y < top ? 0 : ease((y - top) / 260) * light(x / WIDTH, y / WIDTH),
   );
 }

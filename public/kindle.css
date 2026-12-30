@@ -199,33 +199,149 @@ a {
   font: 500 var(--type-small) / 1.3 var(--ui);
 }
 
-/* A plain band across the page, edge to edge */
+/* A shelf of books someone could ask for. Choosing one changes the words beneath. */
+.ideas {
+  margin-inline: calc(50% - 50vw);
+  padding-block: var(--band);
+  background: var(--stage);
+}
+.ideas:focus {
+  outline: none;
+}
+.ideas > :is(h2, .idea-ask) {
+  padding-inline: var(--page-gutter);
+}
+.ideas h2,
+.sample-ask h2,
+.finale h2 {
+  margin-block: 0;
+  font: 500 clamp(1.75rem, 3.4vw, 2.75rem) / 1.1 var(--ui);
+  letter-spacing: -0.03em;
+}
+#idea-covers {
+  --gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(10.5rem, 1fr);
+  gap: var(--gap);
+  min-width: 0;
+  max-width: 100rem;
+  margin: clamp(1rem, 3vw, 2.5rem) auto 0;
+  padding: 1rem clamp(1rem, 3vw, 3rem) 1.25rem;
+  border: 0;
+  overflow-x: auto;
+  scroll-padding-inline: clamp(1rem, 3vw, 3rem);
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.idea {
+  position: relative;
+  scroll-snap-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.idea input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.idea .cover-sketch {
+  display: block;
+  transition: translate var(--settle) var(--ease-out);
+}
+/* The chosen book is pulled up from the shelf, and a line marks its place. */
+.idea::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.75rem;
+  height: 2px;
+  background: var(--ink);
+  scale: 0 1;
+  transition: scale var(--settle) var(--ease-out);
+}
+.idea:hover .cover-sketch {
+  translate: 0 -0.25rem;
+}
+.idea:has(:checked) .cover-sketch {
+  translate: 0 -0.75rem;
+}
+.idea:has(:checked)::after {
+  scale: 1;
+}
+.idea:has(:focus-visible) .cover-sketch {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.idea-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+#chat-prompt {
+  flex: 1 1 20rem;
+  min-height: 2lh;
+  max-width: 44rem;
+  margin: 0;
+  font: 500 clamp(1.25rem, 2.2vw, 1.75rem) / 1.35 var(--ui);
+  letter-spacing: -0.02em;
+}
+#copy-prompt {
+  min-width: 7rem;
+}
+
+/* One finished book, open */
 .sample {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 5rem);
+  padding-block: var(--band);
+}
+.sample-ask p {
+  margin: 1rem 0 1.5rem;
+  max-width: 30rem;
+  color: var(--ink-soft);
+  font: 400 1.0625rem/1.55 var(--ui);
+}
+
+/* The page ends where the reading starts. */
+.finale {
   margin-inline: calc(50% - 50vw);
-  padding: var(--band) calc(50vw - 50%);
-  background: var(--stage);
+  overflow: clip;
+  background: #000000;
+  color: #ffffff;
 }
-.sample-ask h2 {
-  margin: 0;
-  color: var(--muted);
-  font: 400 var(--type-small) / 1.3 var(--ui);
-}
-#chat-prompt {
-  margin: 0.75rem 0 0;
-  font: 500 clamp(1.25rem, 1.9vw, 1.5rem) / 1.4 var(--ui);
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
-}
-.sample-actions {
+.finale > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  margin-top: 1.5rem;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(3rem, 6vw, 5.5rem) var(--page-gutter) clamp(1rem, 3vw, 2rem);
+}
+.finale .cta-primary {
+  --focus: #ffffff;
+  padding-inline: 1.5rem;
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #141414;
+}
+.finale .cta-primary:hover {
+  background: #dcdcde;
+}
+.finale canvas {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 24vw, 21rem);
+  image-rendering: pixelated;
 }
 
 .book-frame {
@@ -441,7 +557,7 @@ a {
 
 /* Three ways to start */
 .starts {
-  padding-block: var(--band);
+  padding-block: 0 var(--band);
 }
 .starts ul {
   margin: 0;
@@ -598,6 +714,10 @@ a {
 
 /* The open book needs the width for its two pages. */
 @media (max-width: 68rem) {
+  #idea-covers {
+    padding-inline: var(--page-gutter);
+    scroll-padding-inline: var(--page-gutter);
+  }
   .sample {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -649,7 +769,12 @@ a {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
+  .idea *,
+  .idea::after {
+    transition: none;
+  }
+  html,
+  #idea-covers {
     scroll-behavior: auto;
   }
 }

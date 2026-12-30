@@ -10,6 +10,7 @@ import { agentGuide, connectionBrief } from './guide.js';
 import type { BookScope } from './permissions.js';
 import type { Env } from './types.js';
 import { base64 } from './bytes.js';
+import { IDEAS, askFor } from '../public/ideas.js';
 
 const HostFileSchema = z
   .object({
@@ -83,7 +84,15 @@ const externalAction = {
 
 export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () => number) {
   const server = new McpServer(
-    { name: 'palim', version: '0.1.0' },
+    {
+      name: 'palim',
+      title: 'Palim',
+      version: '1.0.0',
+      websiteUrl: env.ORIGIN,
+      icons: [
+        { src: `${env.ORIGIN}/apple-touch-icon.png`, mimeType: 'image/png', sizes: ['180x180'] },
+      ],
+    },
     {
       instructions: connectionBrief(env.ORIGIN),
     },
@@ -300,6 +309,31 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
         return publicReceipt(await palim.delivery(owner, input.deliveryId));
       }),
   );
+  // Requests a person can pick from their app's own menu, written as if they had typed them.
+  for (const idea of IDEAS) {
+    const { fill } = idea;
+    server.registerPrompt(
+      idea.name,
+      {
+        title: idea.label,
+        description: askFor(idea),
+        argsSchema: fill
+          ? { [fill.name]: z.string().trim().min(1).max(300).describe(fill.about) }
+          : {},
+      },
+      (given) => ({
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: `${askFor(idea, fill && given[fill.name])}\n\nUse Palim. Read get_guide first and follow it.`,
+            },
+          },
+        ],
+      }),
+    );
+  }
   return server;
 }
 export async function mcpFetch(

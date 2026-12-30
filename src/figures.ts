@@ -3,6 +3,7 @@ import { render } from 'pele';
 import { escapeXml as e, parseXml } from './xml.js';
 import { invariant, PalimError } from './errors.js';
 import { PALIM_FONTS, PALIM_PALETTE } from './book-styles.js';
+import { CITATION } from './editor.js';
 import type { Figure } from './schema.js';
 
 export interface Asset {
@@ -18,7 +19,7 @@ const LINE = PALIM_PALETTE.line;
 const INSET = PALIM_PALETTE.inset;
 const FIELD = PALIM_PALETTE.field;
 
-export function staticSvg(svg: string): string {
+export function staticSvg(svg: string, name = 'This figure'): string {
   const vars: Record<string, string> = {
     _bg: PALIM_PALETTE.field,
     _fg: PALIM_PALETTE.ink,
@@ -35,7 +36,11 @@ export function staticSvg(svg: string): string {
     .replace(/var\((--_[a-z]+)\)/g, (_, k: string) => vars[k.slice(2)] ?? PALIM_PALETTE.ink)
     .replace(/var\(--pele-[a-z0-9-]+,\s*([^()]+)\)/g, '$1')
     .replace(/--_[a-z]+:[^;]+;?/g, '');
-  invariant(svg.length < 180_000, 'FIGURE_TOO_LARGE', 'Split this figure into smaller diagrams.');
+  invariant(
+    svg.length < 180_000,
+    'FIGURE_TOO_LARGE',
+    `${name} is too large. Split it into smaller diagrams.`,
+  );
   const doc = parseXml(svg);
   const nodes = doc.getElementsByTagName('*');
   for (let i = 0; i < nodes.length; i++) {
@@ -45,7 +50,7 @@ export function staticSvg(svg: string): string {
         node.localName ?? node.tagName,
       ),
       'UNSAFE_FIGURE',
-      'The figure contains unsupported interactive or remote content.',
+      `${name} contains links, scripts or other interactive content. Remove them.`,
     );
     for (let j = 0; j < node.attributes.length; j++) {
       const attr = node.attributes.item(j)!;
@@ -57,7 +62,7 @@ export function staticSvg(svg: string): string {
             attr.value.replace(/url\(#[a-z0-9_-]+\)/gi, ''),
           ),
         'UNSAFE_FIGURE',
-        'Remote references and event handlers are not allowed in figures.',
+        `${name} contains a web address or an event handler. Remove it.`,
       );
     }
   }
@@ -361,15 +366,35 @@ function renderPlot(
   const xLabels = figure.xLabels ?? ['1', String(maxLen)];
   const step = plotW / (xLabels.length - 1);
   let axisBottom = baseY;
-  for (const [i, label] of xLabels.entries()) {
+  // Each label owns the interval to the midpoints of the next ones shown.
+  const interval = (i: number, every: number) => {
     const x = xOf(i, xLabels.length);
-    // Each tick owns the interval to the midpoints of its neighbours.
-    const left = i === 0 ? 12 : x - step / 2 + 5;
-    const right = i === xLabels.length - 1 ? width - 12 : x + step / 2 - 5;
+    const reach = (step * every) / 2 - 5;
+    return {
+      x,
+      left: i === 0 ? 12 : Math.max(12, x - reach),
+      right: i === xLabels.length - 1 ? width - 12 : Math.min(width - 12, x + reach),
+    };
+  };
+  // Leave labels out before splitting a word. The table of values has them all.
+  let every = 1;
+  while (
+    every < xLabels.length - 1 &&
+    xLabels.some((label, i) => {
+      const { left, right } = interval(i, every);
+      return (
+        i % every === 0 && label.split(/\s+/).some((word) => labelWidth(word, 18) > right - left)
+      );
+    })
+  )
+    every++;
+  for (const [i, label] of xLabels.entries()) {
+    const { x, left, right } = interval(i, every);
+    marks.push(`<path d="M${x} ${baseY}v7" stroke="${INK}" stroke-width="2"/>`);
+    if (i % every) continue;
     const lines = wrapLabel(label, 18, right - left);
     const half = Math.max(...lines.map((line) => labelWidth(line, 18))) / 2;
     const tx = Math.max(left + half, Math.min(x, right - half));
-    marks.push(`<path d="M${x} ${baseY}v7" stroke="${INK}" stroke-width="2"/>`);
     lines.forEach((line, j) =>
       marks.push(
         `<text x="${tx}" y="${baseY + 31 + j * 23}" text-anchor="middle" font-size="18" fill="${MUTED}">${e(line)}</text>`,
@@ -420,6 +445,27 @@ function renderMermaid(source: string, id: string): string {
   return svg;
 }
 
+/** Words a drawing had to break in the middle, given its finished lettering. */
+export function brokenWords(figure: Figure, lettering: string): string[] {
+  // Mermaid lays out its own words, and a chart leaves out axis labels on purpose.
+  if (['graph', 'mermaid', 'image'].includes(figure.kind)) return [];
+  const labels: string[] = [];
+  const collect = (value: unknown, key = '') => {
+    if (typeof value === 'string') {
+      if (['label', 'scale', 'offset', 'cells'].includes(key)) labels.push(value);
+    } else if (Array.isArray(value)) value.forEach((item) => collect(item, key));
+    else if (value && typeof value === 'object')
+      for (const [name, item] of Object.entries(value)) collect(item, name);
+  };
+  collect(figure);
+  const drawn = new Set(lettering.split(/\s+/));
+  const words = labels.flatMap((label) =>
+    label.normalize('NFC').replace(CITATION, '').split(/\s+/).filter(Boolean),
+  );
+  // Japanese and Chinese may break anywhere.
+  return [...new Set(words)].filter((word) => /^[^\u3000-\u9fff]+$/.test(word) && !drawn.has(word));
+}
+
 /** The size a drawing was laid out at, before it is scaled to the page. */
 export function viewSize(svg: string) {
   const view = /viewBox="\S+ \S+ (\S+) ([^"\s]+)"/.exec(svg);
@@ -428,7 +474,7 @@ export function viewSize(svg: string) {
 
 // Labels are arbitrary text, so they are quoted and Mermaid's own marks are escaped.
 const mermaidText = (text: string) =>
-  `"${text.replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/`/g, "'").replace(/\s+/g, ' ')}"`;
+  `"${text.replace(/#/g, '#35;').replace(/\\/g, '#92;').replace(/"/g, '#quot;').replace(/`/g, "'").replace(/\s+/g, ' ')}"`;
 
 function renderGraph(figure: Extract<Figure, { kind: 'graph' }>) {
   const at = new Map(figure.nodes.map((node, i) => [node.id, i]));
@@ -593,33 +639,44 @@ function renderAnatomy(figure: Extract<Figure, { kind: 'anatomy' }>): {
   width: number;
   height: number;
 } {
-  const hasOffset = figure.rows.some((r) => r.offset);
-  const padL = hasOffset ? 136 : 24;
+  const offsets = figure.rows.flatMap((row) => row.offset ?? []);
+  const padL = offsets.length
+    ? Math.max(136, ...offsets.map((offset) => labelWidth(offset, 19) + 40))
+    : 24;
   const padR = 24;
-  const padT = figure.scale?.length ? 52 : 28;
   const spans = figure.rows.map((row) => row.fields.reduce((sum, field) => sum + field.span, 0));
   const room = (width: number, row: number, span: number) =>
     (span / spans[row]!) * (width - padL - padR) - 14;
+  const scale = figure.scale ?? [];
+  const stepAt = (width: number) => (width - padL - padR) / Math.max(1, scale.length - 1);
+  // The end labels hang inward, so they have half the room.
+  const scaleRoom = (width: number, i: number) =>
+    stepAt(width) / (i === 0 || i === scale.length - 1 ? 2 : 1) - 8;
+  const unbroken = (label: string, size: number, room: number) =>
+    label.split(/\s+/).every((word) => labelWidth(word, size) <= room);
   // Use the narrowest plate where no word has to break, so the lettering stays large on a phone.
   const width = figure.wide
     ? 960
-    : ([600, 780].find((size) =>
-        figure.rows.every(({ fields }, i) =>
-          fields.every(({ label, span }) =>
-            label.split(/\s+/).every((word) => labelWidth(word, 20) <= room(size, i, span)),
+    : ([600, 660, 720, 780, 840, 900].find(
+        (size) =>
+          scale.every((label, i) => unbroken(label, 18, scaleRoom(size, i))) &&
+          figure.rows.every(({ fields }, i) =>
+            fields.every(({ label, span }) => unbroken(label, 20, room(size, i, span))),
           ),
-        ),
       ) ?? 960);
   const trackW = width - padL - padR;
 
   const marks: string[] = [];
-  figure.scale?.forEach((lbl, i, all) => {
-    const sx = Math.round(padL + (i / (all.length - 1)) * trackW);
-    const anchor = i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle';
-    marks.push(
-      `<text x="${sx}" y="${padT - 16}" text-anchor="${anchor}" font-size="18" fill="${MUTED}">${e(lbl)}</text>`,
-    );
-  });
+  const step = stepAt(width);
+  const scaled = scale.map((label, i) => wrapLabel(label, 18, scaleRoom(width, i)));
+  const padT = 28 + 23 * Math.max(0, ...scaled.map((lines) => lines.length));
+  for (const [i, lines] of scaled.entries()) {
+    const anchor = i === 0 ? 'start' : i === scale.length - 1 ? 'end' : 'middle';
+    for (const [j, line] of lines.entries())
+      marks.push(
+        `<text x="${Math.round(padL + i * step)}" y="${padT - 16 - 23 * (lines.length - 1 - j)}" text-anchor="${anchor}" font-size="18" fill="${MUTED}">${e(line)}</text>`,
+      );
+  }
 
   const corners = new Map<string, { x: number; y: number }>();
   let y = padT;
@@ -777,7 +834,13 @@ function renderTable(figure: Extract<Figure, { kind: 'table' }>): {
   height: number;
 } {
   const padX = 18;
-  const rows = [figure.columns.map((col) => col.label), ...figure.rows.map((row) => row.cells)];
+  // A picture cannot hold a link, so the cited copy of the table does.
+  const bare = <Cell>(cell: Cell) =>
+    typeof cell === 'string' ? cell.replace(CITATION, '').trim() : cell;
+  const rows = [
+    figure.columns.map(({ label }) => bare(label)),
+    ...figure.rows.map(({ cells }) => cells.map(bare)),
+  ];
   const layout = (width: number) => {
     const tableW = width - padX * 2;
     const colW = tableW / figure.columns.length;
@@ -940,7 +1003,7 @@ export function renderFigureSvg(
       svg = rendered.svg;
     }
   }
-  return staticSvg(svg);
+  return staticSvg(svg, `Figure ${figure.id}`);
 }
 
 // The Palim mark: two offset monochrome folio planes on a 20 by 22 grid.
@@ -962,7 +1025,16 @@ export function coverSvg(
   subtitle: string | undefined,
   creator: string | undefined,
   look: 'plain' | number = 0,
+  without: ReadonlySet<string> = new Set(),
 ): string {
+  // A character the fonts lack would print as a box. The drawing still comes from the whole title.
+  const lettered = (text = '') => {
+    const kept = Array.from(text.normalize('NFC'))
+      .filter((ch) => !without.has(ch))
+      .join('')
+      .trim();
+    return /[\p{L}\p{N}]/u.test(kept) ? kept : '';
+  };
   const balance = (
     text: string,
     maximum: number,
@@ -1058,17 +1130,17 @@ export function coverSvg(
     lines: titleLines,
     size: titleSize,
     step: titleStep,
-  } = balance(title, 184, 1008, 640, 1.04, 72, titleWidth);
+  } = balance(lettered(title), 184, 1008, 640, 1.04, 72, titleWidth);
   const {
     lines: subtitleLines,
     size: subtitleSize,
     step: subtitleStep,
-  } = balance(subtitle ?? '', 48, 880, 320, 1.34);
+  } = balance(lettered(subtitle), 48, 880, 320, 1.34);
   const {
     lines: authorLines,
     size: authorSize,
     step: authorStep,
-  } = balance(creator ?? '', 40, 880, 215, 1.38);
+  } = balance(lettered(creator), 40, 880, 215, 1.38);
   const subtitleGap = Math.max(48, titleSize * 0.36);
   // The title hangs from the top margin so it stays legible as a shelf thumbnail.
   const titleFirst = 112 + titleSize * 0.8;

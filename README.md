@@ -53,6 +53,10 @@ Add `https://palim.pages.dev/mcp` to your client, sign in, and ask:
 | `list_artifacts`     | Your recent files                                   |
 | `get_artifact`       | Fresh private links to one of them                  |
 
+Apps that show a menu of prompts, such as Claude, also list ready-made requests: turn a chat into a
+book, send a PDF, make a trip guide, get a morning paper and more. They live in
+[`public/ideas.js`](public/ideas.js).
+
 ## Run it
 
 You need Node 22.19 or later.

@@ -44,12 +44,12 @@ The reader will meet this on a small screen, alone, with no way to ask you a que
 | How something rises, falls or crosses a limit | \`plot\`, with \`xUnit\`, \`yUnit\` and a pin on the point that matters |
 | How long each stage takes, and what overlaps | \`trace\`, with \`show: "range"\` when each is a span such as 12–18 hours |
 | What leads to what, with branches or loops | \`graph\`; \`mermaid\` for sequences and states |
-| How a thing is laid out or divided up | \`anatomy\` |
+| How a thing is laid out or divided up | \`anatomy\`: rows of boxes, each as wide as its \`span\` |
 | Options side by side | \`table\`, two or three columns |
 | How a result is worked out | \`equation\` |
 | A real thing | \`image\`, a PNG or JPEG the user may use |
 
-**6. Check, look, revise.** Call check_book with the whole manuscript. It makes no book and uses none of the day’s creations. It returns \`notes\` from an editor, \`warnings\` about layout, and pictures of the cover and the drawings. Tables of words are text, so they have no picture. Look at the pictures. Then read your own draft once as the reader, fix what is weak and check again. The notes come from simple rules. Keep something if it is right, and don’t take an empty list as praise. A manuscript refused for its shape costs nothing; one refused while drawing, for a figure or a remote image, uses a check. Then call create_book once.
+**6. Check, look, revise.** Call check_book with the whole manuscript. It makes no book and uses one of the day’s 30 checks, not a creation. It returns \`notes\` from an editor, \`warnings\` about layout, and pictures of the cover and the drawings. Tables of words are text, so they have no picture, and chapter drawings aren’t shown. Look at the pictures. Then read your own draft once as the reader, fix what is weak and check again. The notes come from simple rules. Keep something if it is right, and don’t take an empty list as praise. A manuscript refused for its shape costs nothing; one refused while drawing, for a figure or a remote image, uses a check. Then call create_book once.
 
 ### The format
 

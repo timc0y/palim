@@ -10,6 +10,7 @@ export function privatePage(title: string, body: string, style: '' | 'file-recov
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>${heading} · Palim</title>
   <meta name="robots" content="noindex, nofollow"/>
+  <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)"/>
   <meta name="theme-color" content="#ffffff"/>
   <link rel="icon" href="/favicon.ico" sizes="32x32"/>
   <link rel="icon" href="/mark.svg" type="image/svg+xml"/>

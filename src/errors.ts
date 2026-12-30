@@ -15,7 +15,8 @@ export function publicError(error: unknown): { code: string; message: string; st
   if (error instanceof PalimError) return error;
   return {
     code: 'UNAVAILABLE',
-    message: 'The operation could not finish. No delivery outcome is implied.',
+    message:
+      'Palim couldn’t finish that. Try again in a minute. If you were sending a book, check whether it was sent first.',
     status: 503,
   };
 }

@@ -14,6 +14,8 @@ import {
   renderAddress,
   renderFilename,
 } from './elements.js';
+import { horizon } from './horizon.js';
+import { IDEAS, askFor } from './ideas.js';
 import { languageCode, languageName } from './language.js';
 import {
   CHAPTER_LIMIT,
@@ -230,6 +232,8 @@ async function busy(element, work) {
     await work();
     return true;
   } catch (e) {
+    // The sign-in panel has taken over and says why. A message left here would outlast the sign-in.
+    if (e.status === 401 && !currentAccount && element.closest('#desk')) return false;
     feedback.dataset.code = e.code || '';
     const unconfirmed = ['NETWORK_ERROR', 'UNREADABLE_RESPONSE'].includes(e.code);
     feedback.textContent =
@@ -992,9 +996,7 @@ function showShelf(files) {
   }
   const shelf = $('shelf');
   const focusedId = shelf.contains(document.activeElement) && document.activeElement.id;
-  $('empty-shelf-title').hidden = !!artifacts.length;
-  $('empty-shelf-help').hidden = !!artifacts.length;
-  $('empty-shelf-actions').hidden = !!artifacts.length;
+  $('empty-shelf').hidden = !!artifacts.length;
   shelf.hidden = !artifacts.length;
   $('shelf-arrival').hidden = !counts.has('submitted');
   shelf.replaceChildren();
@@ -1073,7 +1075,10 @@ function showShelf(files) {
       )
         return;
       busy(remove, async () => {
-        await api(`/api/files/${a.artifactId}`, { method: 'DELETE' });
+        await api(`/api/files/${a.artifactId}`, { method: 'DELETE' }).catch((error) => {
+          // Already expired, or deleted in another tab. Either way it is gone.
+          if (error.code !== 'ARTIFACT_NOT_FOUND') throw error;
+        });
         removeResult(a.artifactId);
         await refresh();
         feedback($('files-panel').hidden ? $('desk') : $('files-panel'), `Deleted ${displayName}.`);
@@ -1657,6 +1662,9 @@ originalInput.addEventListener('change', () => {
 originalInput.addEventListener('invalid', () => {
   if (!originalInput.files.length) originalError('Choose an EPUB or PDF file first.');
 });
+// The sun waits below the horizon and comes up when a file is over the box.
+const dropHorizon = horizon($('drop-horizon'), { at: 0.5 });
+horizon($('empty-shelf').querySelector('canvas'), { follow: $('empty-shelf') });
 for (const type of ['dragenter', 'dragover'])
   fileDrop.addEventListener(type, (event) => {
     if (!event.dataTransfer.types.includes('Files')) return;
@@ -1666,13 +1674,17 @@ for (const type of ['dragenter', 'dragover'])
       return;
     }
     event.dataTransfer.dropEffect = 'copy';
+    dropHorizon.rise(true);
     fileDrop.classList.add('is-dragging');
   });
 fileDrop.addEventListener('dragleave', (event) => {
-  if (!fileDrop.contains(event.relatedTarget)) fileDrop.classList.remove('is-dragging');
+  if (fileDrop.contains(event.relatedTarget)) return;
+  dropHorizon.rise(false);
+  fileDrop.classList.remove('is-dragging');
 });
 fileDrop.addEventListener('drop', (event) => {
   event.preventDefault();
+  dropHorizon.rise(false);
   fileDrop.classList.remove('is-dragging');
   if (originalInput.disabled || !event.dataTransfer.files.length) return;
   if (event.dataTransfer.files.length > 1) {
@@ -2096,13 +2108,7 @@ $('mcp-url').replaceChildren(location.origin, document.createElement('wbr'), '/m
 enableCopy($('copy-sender'), $('sender-address'), $('copy-sender-status'));
 enableCopy($('copy-mcp'), $('mcp-url'), $('copy-mcp-status'));
 enableCopy($('copy-token'), $('token-secret'), $('token-status'));
-for (const idea of [
-  'Turn this chat into a short illustrated book and send it to my Kindle.',
-  'Send this PDF to my Kindle.',
-  'Explain this paper in plain English, as a book I can read tonight.',
-  'Make a pocket guide for my trip to Lisbon and send it to my Kindle.',
-  'Every weekday at 7am, make me a short morning paper and send it to my Kindle.',
-]) {
+for (const idea of IDEAS.map((entry) => askFor(entry))) {
   const item = document.createElement('li');
   const words = document.createElement('span');
   words.textContent = idea;

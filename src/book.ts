@@ -1,11 +1,12 @@
 import { OPENER, openerArt, openerTurns } from '../public/cover-art.js';
 import JSZip from 'jszip';
 import MarkdownIt from 'markdown-it';
-import { CITATION, editorNotes, saidInProse } from './editor.js';
+import { CITATION, count, editorNotes, saidInProse } from './editor.js';
 import { BookSchema, LIMITS, type Book, type Figure } from './schema.js';
 import { escapeXml as e, unescapeXml, xhtml, parseXml } from './xml.js';
 import { base64, sha256 } from './bytes.js';
 import {
+  brokenWords,
   renderFigureSvg,
   viewSize,
   amount,
@@ -75,9 +76,37 @@ function textTable(figure: Figure): string {
     : '';
 }
 
+/** Times of day between the ones on the axis, written the same way, so 11pm and 1am have midnight between them. */
+function clockTimes(count: number, labels: string[]): string[] | null {
+  const parts = labels.map((label) => /^(\d{1,2})(?:([:.])(\d{2}))?(\s*)([ap]m)?$/i.exec(label));
+  if (count < 2 || parts.some((part) => !part || (!part[5] && part[2] !== ':'))) return null;
+  const minutes = parts.map((part) => {
+    const [, hour, , minute = 0, , half] = part!;
+    return (
+      (Number(hour) % (half ? 12 : 24)) * 60 + Number(minute) + (/p/i.test(half ?? '') ? 720 : 0)
+    );
+  });
+  const ahead = (from: number, to: number) => (to - from + 1440) % 1440 || 1440;
+  const step = ahead(minutes[0]!, minutes[1]!);
+  const each = (step * (labels.length - 1)) / (count - 1);
+  if (minutes.some((at, i) => i && ahead(minutes[i - 1]!, at) !== step) || each % 1) return null;
+  const colon = parts.find((part) => part![2])?.[2] ?? ':';
+  const [, first, , , gap, half] = parts[0]!;
+  return Array.from({ length: count }, (_, i) => {
+    const at = (minutes[0]! + i * each) % 1440;
+    const hour = Math.floor(at / 60);
+    const minute = String(at % 60).padStart(2, '0');
+    if (!half) return `${String(hour).padStart(first!.length, '0')}:${minute}`;
+    const suffix = hour < 12 ? 'am' : 'pm';
+    return `${hour % 12 || 12}${at % 60 ? colon + minute : ''}${gap}${/P|A/.test(half) ? suffix.toUpperCase() : suffix}`;
+  });
+}
+
 /** What the axis says under each value. Labels can be fewer than values, spread evenly along it. */
 function axisPositions(count: number, labels?: string[]): string[] {
   if (!labels) return Array.from({ length: count }, (_, i) => String(i + 1));
+  const times = clockTimes(count, labels);
+  if (times) return times;
   const bare = labels.map((label) => label.replace(/,(?=\d{3})/g, ''));
   // A word may name the ends of a scale of numbers: “400 violet, 500, 600, 700 red”.
   const scale = bare.some((label) => /^-?[\d.]+$/.test(label));
@@ -202,6 +231,7 @@ function chartSource(figure: Figure, cite: Cite) {
     : '';
 }
 
+const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
 /** Turns each [@id] in escaped text into a numbered link to that source. */
 type Cite = (html: string) => string;
 function citations(sources: Book['sources']): Cite {
@@ -219,9 +249,13 @@ function citations(sources: Book['sources']): Cite {
   // Keep the mark on the same line as the word it follows. An entity is never split.
   return (html) =>
     html.replace(
-      /((?:&[#\w]+;|[^\s<>&;[\]]){1,24})?((?:\[@[a-z][a-z0-9-]*\])+)/g,
-      (_, word: string | undefined, marks: string) =>
-        word ? `<span class="cited">${word}${link(marks)}</span>` : link(marks),
+      /((?:&[#\w]+;|[^\s<>&;[\]]){1,24})?((?:\[@[a-z][a-z0-9-]*\])+)/gu,
+      (_, word: string | undefined, marks: string) => {
+        if (!word) return link(marks);
+        // Japanese and Chinese break between any two characters, so two are enough to hold on to.
+        const end = UNSPACED.test(word) ? word.search(/(?:&[#\w]+;|.){1,2}$/u) : 0;
+        return `${word.slice(0, end)}<span class="cited">${word.slice(end)}${link(marks)}</span>`;
+      },
     );
 }
 
@@ -237,8 +271,10 @@ function curl(text: string): string {
 
 async function figureAsset(figure: Figure, assets: ReadonlyMap<string, Asset>, language: string) {
   if (figure.kind !== 'image') {
-    const svg = renderFigureSvg(figure, language);
-    const missing = await undrawable(unescapeXml(svg.replace(/<[^>]*>/g, '')));
+    // The fonts hold é as one character, not as an e and an accent.
+    const svg = renderFigureSvg(figure, language).normalize('NFC');
+    const lettering = unescapeXml(svg.replace(/<[^>]*>/g, ' '));
+    const missing = await undrawable(lettering);
     // A label with holes in it can say something false, so there is no picture without them.
     invariant(
       !missing.length,
@@ -249,11 +285,12 @@ async function figureAsset(figure: Figure, assets: ReadonlyMap<string, Asset>, l
       type: 'image/png' as const,
       bytes: await rasterize(svg),
       narrowest: narrowestWidth(svg),
+      broken: brokenWords(figure, lettering),
     };
   }
   const asset = assets.get(figure.assetId);
   invariant(asset, 'MISSING_ASSET', `Image ${figure.id} is missing or not owned by this account.`);
-  return { ...asset, narrowest: 0 };
+  return { ...asset, narrowest: 0, broken: [] };
 }
 
 const SHORT_BOOK = 5000;
@@ -264,16 +301,15 @@ const PAGE_SHAPE = 1.1;
 // A phone page in the Kindle app, and the smallest lettering to allow on it, in pixels.
 const PHONE_LINE = 340;
 const SMALLEST_TYPE = 9;
+// Past this, a drawing is too crowded even at the full width of the page.
+const CROWDED = 160;
 
 /** The share of the line, in per cent, below which a drawing's lettering is too small to read. */
 function narrowestWidth(svg: string): number {
   const across = viewSize(svg).width;
   const sizes = Array.from(svg.matchAll(/font(?:-size)?[=:]["\s]*([\d.]+)/g), (m) => Number(m[1]));
   if (!sizes.length) return 0;
-  return Math.min(
-    100,
-    Math.ceil((100 * SMALLEST_TYPE * across) / (Math.min(...sizes) * PHONE_LINE)),
-  );
+  return Math.ceil((100 * SMALLEST_TYPE * across) / (Math.min(...sizes) * PHONE_LINE));
 }
 
 /** How much of the line a picture may fill, in per cent, to share one page with its caption. */
@@ -283,6 +319,10 @@ function pageWidth(figure: Figure, bytes: Uint8Array): number {
   const { width, height } = imageInfo(bytes);
   return Math.min(100, Math.floor((100 * PAGE_SHAPE * width) / height));
 }
+
+// A link or picture whose address was refused, or an HTML tag.
+const UNSET =
+  /!?\[[^\]]+\]\([^()\s]+\)|<\/?(?:a|b|br|center|code|details|div|em|font|h[1-6]|hr|i|img|kbd|li|mark|ol|p|s|small|span|strong|sub|summary|sup|table|td|tr|u|ul)\b[^<>]*>/gi;
 
 interface BookFigure {
   figure: Figure;
@@ -390,7 +430,9 @@ function renderChapter(
               .replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) =>
                 chapterNoteById.has(key) ? '' : match,
               )
-          : token.content,
+          : token.type === 'softbreak' || token.type === 'hardbreak'
+            ? ' '
+            : token.content,
       )
       .join('')
       .trim();
@@ -486,8 +528,33 @@ function renderChapter(
   const body = md.renderer.render(tokens, md.options, {});
   // Code may show a mark on purpose.
   const prose = body.replace(/<(code|pre)\b[\s\S]*?<\/\1>/g, '');
+  const defined = new Set(
+    Array.from(chapter.markdown.matchAll(/^\[\^([a-z0-9-]{1,24})\]:/gm), ([, id]) => `[^${id}]`),
+  );
+  for (const mark of defined)
+    warnings.push(
+      `${chapter.title}: ${mark}: is not a note here. Put its text in the chapter’s footnotes.`,
+    );
   for (const mark of new Set(prose.match(/\[\^[a-z0-9-]{1,24}\]/g)))
-    warnings.push(`${chapter.title}: ${mark} has no footnote, so it prints as it is.`);
+    if (!defined.has(mark))
+      warnings.push(`${chapter.title}: ${mark} has no footnote, so it prints as it is.`);
+  // Other Markdown a chat might use, which a book has no way to set.
+  const raw = new Set<string>();
+  for (const { type, children } of tokens) {
+    if (type !== 'inline') continue;
+    const words = (children ?? [])
+      .map((part) => (part.type === 'text' ? part.content : ' '))
+      .join('');
+    for (const [found] of words.matchAll(UNSET)) raw.add(found.slice(0, 60));
+    if (children?.some((part) => linkedText.has(part) && part.content.search(CITATION) >= 0))
+      warnings.push(
+        `${chapter.title}: a [@id] inside a link prints as it is. Put it after the link.`,
+      );
+  }
+  if (raw.size)
+    warnings.push(
+      `${chapter.title}: ${Array.from(raw).slice(0, 4).join(', ')} will print as it is. Links need a full web address, pictures need a figure, and HTML is not used.`,
+    );
   for (const id of chapterNoteById.keys())
     if (!usedNotes.has(id))
       warnings.push(
@@ -698,11 +765,21 @@ export async function buildParsedBook(
     { id: 'nav', href: 'nav.xhtml', type: 'application/xhtml+xml', properties: 'nav' },
     { id: 'cover-image', href: 'cover.png', type: 'image/png', properties: 'cover-image' },
   ];
+  const undrawn = await undrawable(
+    [coverTitle, coverSubtitle, book.creator].join(' ').normalize('NFC'),
+  );
   const cover = await rasterize(
-    coverSvg(coverTitle, coverSubtitle, book.creator, book.plain ? 'plain' : book.drawing),
+    coverSvg(
+      coverTitle,
+      coverSubtitle,
+      book.creator,
+      book.plain ? 'plain' : book.drawing,
+      new Set(undrawn),
+    ),
   );
   file('EPUB/cover.png', cover, true);
   const warnings: string[] = [];
+  const cite = citations(book.sources);
   const rendered = new Map<string, BookFigure>();
   // Render sequentially to bound WASM image memory across a manuscript's figures.
   for (const [index, figure] of book.figures.entries()) {
@@ -715,7 +792,19 @@ export async function buildParsedBook(
       manifest.push({ id, href: filename, type: asset.type, properties: '' });
     }
     const width = asset ? pageWidth(figure, asset.bytes) : 100;
-    if (asset && width < asset.narrowest)
+    if (asset?.broken.length)
+      warnings.push(
+        `Figure ${figure.id} splits ${asset.broken
+          .slice(0, 4)
+          .map((word) => `“${word}”`)
+          .join(', ')} in the middle, because there is no room. Shorten it or give it more space.`,
+      );
+    const narrowest = Math.min(100, asset?.narrowest ?? 0);
+    if (asset && asset.narrowest > CROWDED && !('wide' in figure && figure.wide))
+      warnings.push(
+        `Figure ${figure.id} is so crowded that its lettering will be tiny on a Kindle. Use fewer parts or shorter words, or make it two figures.`,
+      );
+    else if (width < narrowest)
       warnings.push(
         `Figure ${figure.id} is too tall to share a page with its caption. Use fewer steps from top to bottom, or make it two figures.`,
       );
@@ -727,9 +816,9 @@ export async function buildParsedBook(
       number: index + 1,
       filename,
       asset,
-      width: Math.max(width, asset?.narrowest ?? 0),
+      width: Math.max(width, narrowest),
       table,
-      values: told ? '' : figureValues(figure, book.language),
+      values: told ? '' : cite(figureValues(figure, book.language)),
     });
   }
   const turns = openerTurns(book.chapters.map((chapter) => chapter.title));
@@ -745,13 +834,18 @@ export async function buildParsedBook(
     loi: Illustration[] = [],
     details: string[] = [],
     preview: string[] = [];
-  if ((await undrawable([coverTitle, coverSubtitle, book.creator].join(' '))).length)
+  if (undrawn.length)
     warnings.push(
       'The cover cannot draw some characters in the title, subtitle or author, so those are missing from the cover image. The text inside the book is unaffected.',
     );
   const writePage = (id: string, title: string, body: string) => {
     const href = `${id}.xhtml`;
     const xml = xhtml(title, book.language, body, rtl);
+    invariant(
+      xml.length <= LIMITS.xml,
+      'PAGE_TOO_LARGE',
+      `“${title}” is too long to set as one page. Split it, or shorten its tables.`,
+    );
     parseXml(xml);
     file(`EPUB/${href}`, xml);
     manifest.push({ id, href, type: 'application/xhtml+xml', properties: '' });
@@ -783,13 +877,13 @@ export async function buildParsedBook(
       )
       .replace(/<\/section>$/, () => nextLink() + '</section>')
       .replace('<section ', () => `<section tabindex="-1" aria-label="${e(title)}" `)
-      .replace(/ epub:type="(?:chapter|bibliography|biblioref|noteref|footnote)"/g, '')
       .replaceAll('<aside id=', '<aside tabindex="-1" id=')
       .replace(
         /<a class="read-values" [^>]*href="figures\.xhtml#values-([a-z0-9-]+)">([^<]+)<\/a>/g,
         (_, figureId: string, action: string) =>
           `<details class="values"><summary lang="en">${action}</summary>${rendered.get(figureId)!.values}</details>`,
       )
+      .replace(/ epub:type="(?:chapter|bibliography|biblioref|noteref|footnote)"/g, '')
       .replace(
         /<span [^>]*class="figure-number">Figure (\d+)\.<\/span>/g,
         '<a lang="en" dir="ltr" href="#illustration-$1" aria-label="Figure $1 in the list of figures" class="figure-number">Figure $1.</a>',
@@ -833,7 +927,6 @@ export async function buildParsedBook(
       '</section>',
     ].join(''),
   );
-  const cite = citations(book.sources);
   const assignedFigureIds = new Set<string>();
   for (const [index, chapter] of book.chapters.entries()) {
     const chapterPage = renderChapter(
@@ -880,10 +973,7 @@ export async function buildParsedBook(
     ].join('');
     addPage('sources', 'Sources and further reading', sourcesPage);
   }
-  const wordCount = book.chapters.reduce(
-    (n, c) => n + c.markdown.split(/\s+/).filter(Boolean).length,
-    0,
-  );
+  const wordCount = book.chapters.reduce((n, { markdown }) => n + count(markdown), 0);
   // A short book's contents fit one page. Its sections stay in the reader's own menu.
   const countSections = (list: SectionLink[] = []): number =>
     list.reduce((n, section) => n + 1 + countSections(section.children), 0);

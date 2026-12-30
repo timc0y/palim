@@ -17,8 +17,10 @@ const mask = (step) =>
  * The lettering follows every keystroke. The drawing belongs to the whole title, so it holds
  * still while someone types and changes once they pause.
  * @param {HTMLElement} cover
+ * @param {{ dot?: number }} [options] The size of a dot in screen pixels. Without it, the drawing
+ *   matches the finished cover.
  */
-export function coverSketch(cover) {
+export function coverSketch(cover, { dot } = {}) {
   const heading = cover.querySelector('.sketch-title');
   const byline = cover.querySelector('.sketch-author');
   const art = cover.querySelector('svg');
@@ -43,11 +45,14 @@ export function coverSketch(cover) {
     const longest = Math.max(5, ...words.map(({ word }) => letters(word)));
     const size = Math.min(15.3, 138 / longest, 78 / Math.sqrt(Math.max(1, letters(title))));
     heading.style.fontSize = `${size}cqi`;
-    const { top, height } = cover.getBoundingClientRect();
+    const { top, width, height } = cover.getBoundingClientRect();
     if (!height || plain) return;
     const last = author ? byline : heading;
     const end = ((last.getBoundingClientRect().bottom - top) / height) * 1600;
-    art.firstElementChild.setAttribute('d', coverArt(drawn || 'Palim', end + 40, turn));
+    art.firstElementChild.setAttribute(
+      'd',
+      coverArt(drawn || 'Palim', end + 40, turn, dot && (dot * 1200) / width),
+    );
   }
   // Only the drawing changes, dot by dot. The lettering never blinks.
   function dissolve() {

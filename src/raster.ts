@@ -29,8 +29,11 @@ const TWINS: Record<string, string> = {
   '′': '’',
   '″': '”',
   '⇒': '→',
+  // The narrow spaces French puts inside numbers.
+  '\u202f': '\u00a0',
+  '\u2009': '\u00a0',
 };
-const drawable = (text: string) => text.replace(/[～―∆′″⇒]/g, (ch) => TWINS[ch]!);
+const drawable = (text: string) => text.replace(/[～―∆′″⇒\u202f\u2009]/g, (ch) => TWINS[ch]!);
 
 /** Characters with no shape here. The rasterizer skips them silently, so callers ask first. */
 export async function undrawable(text: string): Promise<string[]> {

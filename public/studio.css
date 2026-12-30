@@ -866,6 +866,27 @@ input[type='file'] {
   outline-offset: -1px;
 }
 
+#drop-horizon,
+#empty-shelf > canvas {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  width: 100%;
+  height: 46%;
+  color: var(--horizon);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.file-drop:not(.has-file) {
+  padding-bottom: clamp(6rem, 16svh, 9rem);
+}
+.file-drop.has-file #drop-horizon {
+  display: none;
+}
+.file-drop.is-dragging #drop-horizon {
+  color: var(--ink);
+}
+
 .file-drop strong span {
   color: inherit;
   font-weight: inherit;
@@ -1275,6 +1296,8 @@ input[type='file'] {
 }
 
 .shelf-item > small {
+  /* As tall as a badge, so the buttons line up whether or not a book was sent. */
+  min-height: 1.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1344,6 +1367,13 @@ input[type='file'] {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+#empty-shelf {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 4rem) clamp(9rem, 26svh, 15rem);
+  background: var(--stage);
 }
 #empty-shelf-help {
   margin: 0;
@@ -1515,12 +1545,11 @@ input[type='file'] {
 }
 
 :is(.amazon-link, .setup-return) > :is(a, button) {
-  flex: none;
-  white-space: nowrap;
+  flex: 0 1 auto;
 }
 .amazon-link select {
   flex: 0 1 12rem;
-  min-width: 10.5rem;
+  min-width: min(10.5rem, 100%);
   margin: 0;
 }
 

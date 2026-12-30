@@ -471,11 +471,11 @@ try:
             light_contrast = min(contrast(light_focus, bg) for bg in backdrop_colors(browser_page.locator('.site-footer')))
             assert light_contrast >= 3
             browser_page.locator('.site-footer').screenshot(path=str(ARTIFACTS / 'focus-light-footer.png'))
-            browser_page.locator('.cta-primary').focus()
+            browser_page.locator('.hero .cta-primary').focus()
             browser_page.keyboard.press('Tab')
             browser_page.keyboard.press('Shift+Tab')
-            assert browser_page.locator('.cta-primary').evaluate('(e)=>e.matches(":focus-visible")')
-            primary_focus = browser_page.locator('.cta-primary').evaluate('(e)=>getComputedStyle(e).outlineColor')
+            assert browser_page.locator('.hero .cta-primary').evaluate('(e)=>e.matches(":focus-visible")')
+            primary_focus = browser_page.locator('.hero .cta-primary').evaluate('(e)=>getComputedStyle(e).outlineColor')
             primary_contrast = min(contrast(primary_focus, bg) for bg in backdrop_colors(browser_page.locator('.hero')))
             assert primary_contrast >= 3
             browser_page.locator('.hero').screenshot(path=str(ARTIFACTS / 'focus-hero.png'))
@@ -483,7 +483,15 @@ try:
             context.grant_permissions(['clipboard-read', 'clipboard-write'])
             browser_page.locator('#copy-prompt').click()
             expect(browser_page.locator('#copy-prompt')).to_have_text('Copied')
-            assert browser_page.evaluate('navigator.clipboard.readText()').startswith('Make me a short Kindle field guide to shutter speed. Illustrate')
+            assert browser_page.evaluate('navigator.clipboard.readText()') == 'Turn this chat into a short illustrated book and send it to my Kindle.'
+            ideas = browser_page.locator('#idea-covers input')
+            expect(ideas).to_have_count(6)
+            ideas.first.focus()
+            browser_page.keyboard.press('ArrowRight')
+            expect(browser_page.get_by_role('radio', name='Three days in Lisbon')).to_be_checked()
+            expect(browser_page.locator('#chat-prompt')).to_have_text('Make a pocket guide for my trip to Lisbon and send it to my Kindle.')
+            expect(browser_page.locator('#copy-prompt')).to_have_text('Copy')
+            assert browser_page.locator('#finale canvas').evaluate('el => el.getContext("2d").getImageData(0, 0, el.width, el.height).data.some(Boolean)')
             home_copy = browser_page.locator('#copy-mcp')
             browser_page.locator('.connect__body summary').click()
             browser_page.evaluate('''() => {
@@ -2094,7 +2102,7 @@ try:
             arrival.get_by_role('link', name='Check you’ve approved Palim on Amazon').press('Enter')
             expect(browser_page.locator('#sender-address')).to_be_visible()
             ideas = browser_page.locator('#agent-ideas li')
-            expect(ideas).to_have_count(5)
+            expect(ideas).to_have_count(7)
             ideas.nth(1).get_by_role('button').press('Enter')
             expect(ideas.nth(1).get_by_role('button')).to_have_text('Copied')
             assert browser_page.evaluate('navigator.clipboard.readText()') == 'Send this PDF to my Kindle.'
