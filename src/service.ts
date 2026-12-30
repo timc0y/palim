@@ -24,6 +24,12 @@ import type { Artifact, Delivery, Env, User } from './types.js';
 function storedParts({ object_key: key, generated }: Pick<Artifact, 'object_key' | 'generated'>) {
   return generated ? [key, `${key}.source`, `${key}.preview`, `${key}.cover`] : [key];
 }
+interface UploadLink {
+  owner: string;
+  kind: 'document' | 'image';
+  filename: string;
+  expires: string;
+}
 const REJECTED = new Set([
   'E_VALIDATION_ERROR',
   'E_FIELD_MISSING',
@@ -256,6 +262,62 @@ export class Palim {
     );
     return `${this.env.ORIGIN}/download/${a.id}/${part}?owner=${encodeURIComponent(a.owner)}&expires=${expires}&signature=${signature}`;
   }
+  private linkIsCurrent(expires: string, seconds: number): boolean {
+    return (
+      /^\d{10}$/.test(expires) &&
+      Number(expires) > this.clock() &&
+      Number(expires) <= this.clock() + seconds
+    );
+  }
+  private uploadSignature(id: string, { owner, kind, filename, expires }: UploadLink) {
+    // The name is encoded, so it cannot add lines that read as another kind of link.
+    return hmac(
+      this.env.SIGNING_SECRET,
+      ['upload', owner, id, kind, expires, encodeURIComponent(filename)].join('\n'),
+    );
+  }
+  /** A link that accepts one file into this account without a sign-in. */
+  async uploadLink(owner: string, { filename, kind }: Pick<UploadLink, 'filename' | 'kind'>) {
+    await this.store.user(owner);
+    // The file keeps this ID, so it can be sent even if the upload's reply is lost.
+    const artifactId = crypto.randomUUID();
+    const expires = this.clock() + LIMITS.uploadLinkSeconds;
+    const link = { owner, kind, filename, expires: String(expires) };
+    const query = new URLSearchParams({
+      ...link,
+      signature: await this.uploadSignature(artifactId, link),
+    });
+    const uploadUrl = `${this.env.ORIGIN}/upload/${artifactId}?${query}`;
+    return {
+      artifactId,
+      uploadUrl,
+      method: 'PUT',
+      command: `curl -sS -T "/path/to/the/file" "${uploadUrl}"`,
+      expiresAt: new Date(expires * 1000).toISOString(),
+      maxBytes: LIMITS.upload,
+      emailMaxBytes: MAX_EMAIL_DOCUMENT_BYTES,
+    };
+  }
+  async receiveUpload(request: Request, id: string) {
+    const query = new URL(request.url).searchParams;
+    const link = {
+      owner: query.get('owner') ?? '',
+      kind: query.get('kind') === 'image' ? ('image' as const) : ('document' as const),
+      filename: query.get('filename') ?? '',
+      expires: query.get('expires') ?? '',
+    };
+    invariant(
+      this.linkIsCurrent(link.expires, LIMITS.uploadLinkSeconds),
+      'LINK_EXPIRED',
+      'This upload link has expired. Ask for a new one.',
+    );
+    if (!equalToken(query.get('signature') ?? '', await this.uploadSignature(id, link)))
+      throw new PalimError('ACCESS_DENIED', 'This upload link is invalid.', 403);
+    await this.store.user(link.owner);
+    const bytes = await readBytes(request, LIMITS.upload);
+    await this.store.admit(link.owner, 'upload', id);
+    return this.saveUpload(link.owner, bytes, link.filename, link.kind === 'image', id);
+  }
   async download(request: Request, id: string, part: string): Promise<Response> {
     invariant(
       ['file', 'source', 'preview', 'cover'].includes(part),
@@ -267,10 +329,7 @@ export class Palim {
       expires = u.searchParams.get('expires') ?? '',
       signature = u.searchParams.get('signature') ?? '';
     invariant(
-      /^\d{10}$/.test(expires) &&
-        Number(expires) > this.clock() &&
-        Number(expires) <= this.clock() + LIMITS.linkSeconds &&
-        signature.length === 64,
+      this.linkIsCurrent(expires, LIMITS.linkSeconds) && signature.length === 64,
       'LINK_EXPIRED',
       'This private link expired. Open Palim for a fresh link.',
     );
@@ -321,8 +380,7 @@ export class Palim {
       );
     return new Response(bytes, { headers });
   }
-  private artifactIdentity(owner: string) {
-    const id = crypto.randomUUID();
+  private artifactIdentity(owner: string, id: string = crypto.randomUUID()) {
     const created = this.clock();
     return {
       id,
@@ -337,7 +395,13 @@ export class Palim {
     await this.store.admit(owner, 'upload');
     return this.saveUpload(owner, bytes, filename, image);
   }
-  private async saveUpload(owner: string, bytes: Uint8Array, filename: string, image = false) {
+  private async saveUpload(
+    owner: string,
+    bytes: Uint8Array,
+    filename: string,
+    image = false,
+    id?: string,
+  ) {
     invariant(
       bytes.length > 0 && bytes.length <= LIMITS.upload,
       'FILE_SIZE',
@@ -347,7 +411,7 @@ export class Palim {
       ? { type: imageType(bytes), sha256: await sha256(bytes), bytes: bytes.length }
       : await inspectDocument(bytes);
     const a: Artifact = {
-      ...this.artifactIdentity(owner),
+      ...this.artifactIdentity(owner, id),
       kind: image ? 'image' : 'document',
       filename: image
         ? `image.${info.type === 'image/png' ? 'png' : 'jpg'}`

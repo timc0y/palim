@@ -36,6 +36,7 @@ export const LIMITS = Object.freeze({
   globalCheckDaily: 3000,
   assetsTotal: 8 * 1024 * 1024,
   linkSeconds: 900,
+  uploadLinkSeconds: 600,
   operationsRetention: 2 * 86400,
 });
 const text = (max: number) =>
@@ -524,6 +525,20 @@ export const SendSchema = z
     artifactId: z.uuid(),
     resendOf: z.uuid().optional(),
     destinationId: z.uuid().optional(),
+  })
+  .strict();
+export const UploadLinkSchema = z
+  .object({
+    filename: z
+      .string()
+      .min(1)
+      .max(200)
+      .refine((s) => s.isWellFormed(), 'Use a valid filename')
+      .describe('The file’s name, such as notes.epub. Readers see it on their Kindle.'),
+    kind: z
+      .enum(['document', 'image'])
+      .default('document')
+      .describe('document for an EPUB or PDF; image for a PNG or JPEG book figure.'),
   })
   .strict();
 export const ReceiptSchema = z.object({ deliveryId: z.uuid() }).strict();

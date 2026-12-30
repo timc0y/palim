@@ -93,6 +93,7 @@ test('personal MCP token resolves owner for /mcp tools and never authenticates b
   assert.deepEqual(toolsJson.result.tools.map((t) => t.name).sort(), [
     'check_book',
     'create_book',
+    'create_upload_link',
     'get_artifact',
     'get_delivery',
     'get_guide',

@@ -77,7 +77,12 @@ export class Store {
       .run();
     return this.user(id);
   }
-  async admit(owner: string, kind: 'render' | 'upload' | 'check'): Promise<void> {
+  /** Counts one operation against the day. An ID that has been counted before is refused. */
+  async admit(
+    owner: string,
+    kind: 'render' | 'upload' | 'check',
+    id: string = crypto.randomUUID(),
+  ): Promise<void> {
     const { name, account, global } = {
       // An account's own creation limit is on its row.
       render: { name: 'book creation', account: 0, global: LIMITS.globalRenderDaily },
@@ -91,23 +96,16 @@ export class Store {
         `INSERT INTO operations(id,owner,kind,created_at)
       SELECT ?,id,?,? FROM users WHERE id=? AND disabled=0
       AND (SELECT COUNT(*) FROM operations WHERE owner=? AND kind=? AND created_at>=?) < CASE WHEN ?='render' THEN daily_render_limit ELSE ? END
-      AND (SELECT COUNT(*) FROM operations WHERE kind=? AND created_at>=?) < ? RETURNING id`,
+      AND (SELECT COUNT(*) FROM operations WHERE kind=? AND created_at>=?) < ? ON CONFLICT(id) DO NOTHING RETURNING id`,
       )
-      .bind(
-        crypto.randomUUID(),
-        kind,
-        now,
-        owner,
-        owner,
-        kind,
-        floor,
-        kind,
-        account,
-        kind,
-        floor,
-        global,
-      )
+      .bind(id, kind, now, owner, owner, kind, floor, kind, account, kind, floor, global)
       .first();
+    if (!row && (await this.db.prepare('SELECT 1 FROM operations WHERE id=?').bind(id).first()))
+      throw new PalimError(
+        'LINK_USED',
+        'This upload link has already been used. Ask for a new one.',
+        409,
+      );
     if (!row)
       throw new PalimError(
         'DAILY_LIMIT',

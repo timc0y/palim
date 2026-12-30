@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shlex
 import sqlite3
 import ssl
 import subprocess
@@ -288,7 +289,7 @@ try:
     assert ORIGIN + '/app' in json.loads(payload)['result']['instructions']
     status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {}}, auth)
     tools = json.loads(payload)['result']['tools']
-    assert sorted(t['name'] for t in tools) == ['check_book', 'create_book', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_artifacts', 'list_destinations', 'send_document']
+    assert sorted(t['name'] for t in tools) == ['check_book', 'create_book', 'create_upload_link', 'get_artifact', 'get_delivery', 'get_guide', 'import_image', 'list_artifacts', 'list_destinations', 'send_document']
     status, _, guide_payload = post('/mcp', {'jsonrpc': '2.0', 'id': 20, 'method': 'tools/call', 'params': {'name': 'get_guide', 'arguments': {}}}, auth)
     guide_result = json.loads(guide_payload)['result']
     assert status == 200 and not guide_result.get('isError')
@@ -323,6 +324,19 @@ try:
     renewed_download = urllib.parse.urlsplit(refreshed['structuredContent']['downloadUrl'])
     status, _, renewed_epub = request(renewed_download.path + '?' + renewed_download.query)
     assert status == 200 and renewed_epub == epub
+    # An agent on the reader's own computer uploads a file with only the signed link.
+    status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 24, 'method': 'tools/call', 'params': {'name': 'create_upload_link', 'arguments': {'filename': "Tim's articles.epub"}}}, auth)
+    upload = json.loads(payload)['result']['structuredContent']
+    local_file = ARTIFACTS / 'upload.epub'
+    local_file.write_bytes(epub)
+    command = shlex.split(upload['command'].replace('/path/to/the/file', str(local_file)))
+    command.insert(1, '--insecure')  # The local copy signs its own certificate.
+    received = json.loads(subprocess.run(command, capture_output=True, check=True, timeout=30).stdout)
+    assert received['artifactId'] == upload['artifactId'] and received['sha256'] == artifact['sha256'], received
+    assert received['filename'] == 'Tim’s articles.epub', received
+    assert json.loads(subprocess.run(command, capture_output=True, check=True, timeout=30).stdout)['code'] == 'LINK_USED'
+    assert request('/api/files/' + received['artifactId'], 'DELETE')[0] == 200
+    print('One-time agent upload through workerd kept the bytes and refused a second use.')
     # The Japanese font is a served file here, not a module, so only workerd proves it loads.
     status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 23, 'method': 'tools/call', 'params': {'name': 'check_book', 'arguments': {'title': '眠れない夜のために', 'language': 'ja', 'chapters': [{'title': '夜', 'markdown': '眠れない夜の読みもの。\n\n![時間](figure:hours)'}], 'figures': [{'id': 'hours', 'kind': 'bars', 'unit': '時間', 'alt': '平日と休日の睡眠時間', 'caption': '睡眠時間', 'source': '説明のための例', 'data': [{'label': '平日', 'value': 6}, {'label': '休日の朝', 'value': 8}]}]}}}, auth)
     japanese = json.loads(payload)['result']
@@ -355,7 +369,7 @@ try:
     status, _, init_res = post('/mcp', {'jsonrpc': '2.0', 'id': 30, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'token-proof', 'version': '1'}}}, token_auth)
     assert status == 200 and json.loads(init_res)['result']['serverInfo']['name'] == 'palim'
     status, _, tools_res = post('/mcp', {'jsonrpc': '2.0', 'id': 31, 'method': 'tools/list', 'params': {}}, token_auth)
-    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 9
+    assert status == 200 and len(json.loads(tools_res)['result']['tools']) == 10
     assert post('/mcp', {'jsonrpc': '2.0', 'id': 32, 'method': 'tools/list', 'params': {}}, {**token_auth, 'Origin': 'https://evil.example'})[0] == 403
     assert request('/api/account', headers={'Cookie': '', 'Authorization': 'Bearer ' + personal_token})[0] == 401
     status, _, revoke_payload = request('/api/mcp-token', 'DELETE')
@@ -888,7 +902,7 @@ try:
             grant = browser_page.get_by_role('group', name='Disposable runtime proof', exact=True)
             expect(grant.get_by_role('listitem')).to_have_text([
                 'Read your books and files, and see what’s been sent',
-                'Make books and add images',
+                'Make books and add files',
                 'See your Kindles by nickname and send to them',
             ])
             disconnect = grant.get_by_role('button', name='Disconnect Disposable runtime proof')

@@ -23,6 +23,7 @@ test('official MCP client lists the guide and publishing tools and creates a dra
     assert.deepEqual(tools.tools.map((t) => t.name).sort(), [
       'check_book',
       'create_book',
+      'create_upload_link',
       'get_artifact',
       'get_delivery',
       'get_guide',

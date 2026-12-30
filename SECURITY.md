@@ -14,6 +14,8 @@ manuscripts, addresses, codes or tokens in a public issue.
   key, derived from a secret that only the running service holds. Someone who can open the bucket or
   the database cannot read a book.
 - Files live in private storage and are served only through signed links that last 15 minutes.
+- An agent can upload a file through a signed link that works once and lasts 10 minutes. It can only
+  add that file to the account that asked for it.
 - Every read checks the owner and the expiry. Files are deleted after 24 hours.
 - A send goes only to an address the account has saved. Agents never supply one.
 - The mail provider's log shows a fixed subject, never a title.

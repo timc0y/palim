@@ -5,6 +5,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { z } from 'zod';
 import JSZip from 'jszip';
 import { makeMcp } from '../src/mcp.js';
+import { appFetch } from '../src/routes.js';
 import { buildBook } from '../src/book.js';
 import { sampleImage, fixture, simpleBook, pdf, NOW } from './helpers.js';
 
@@ -560,5 +561,109 @@ test('MCP send_document validates saved destination before downloading a host fi
       assert.equal(f.sql.prepare(`SELECT count(*) n FROM ${table}`).get()!.n, 0);
   } finally {
     await c.close();
+  }
+});
+
+test('an agent uploads a local file through a one-time link and sends those exact bytes', async () => {
+  const f = await fixture();
+  f.setTime(Math.floor(Date.now() / 1000));
+  const c = await connect(f);
+  const original = (await buildBook(simpleBook)).bytes;
+  const put = (url: string, body: Uint8Array) =>
+    appFetch(new Request(url, { method: 'PUT', body: new Uint8Array(body).buffer }), f.env);
+  try {
+    const link = output(
+      await c.client.callTool({
+        name: 'create_upload_link',
+        arguments: { filename: 'My $(articles) "2026".epub' },
+      }),
+    );
+    const url = String(link.uploadUrl);
+    assert.equal(link.command, `curl -sS -T "/path/to/the/file" "${url}"`);
+    // Nothing in the address can end the quotes or run as a command.
+    assert.match(url, /^https:\/\/palim\.example\/upload\/[\w./:?=&%+*-]+$/);
+
+    const response = await put(url, original);
+    assert.equal(response.status, 201);
+    const uploaded = (await response.json()) as Record<string, unknown>;
+    assert.equal(uploaded.artifactId, link.artifactId);
+    assert.equal(f.sent.length, 0);
+
+    await assert.rejects(put(url, original), { code: 'LINK_USED' });
+    await f.palim.remove('alice', String(link.artifactId));
+    await assert.rejects(put(url, original), { code: 'LINK_USED' });
+    assert.equal(f.objects.size, 0);
+
+    const again = output(
+      await c.client.callTool({
+        name: 'create_upload_link',
+        arguments: { filename: 'articles.epub' },
+      }),
+    );
+    await put(String(again.uploadUrl), original);
+    const sent = await c.client.callTool({
+      name: 'send_document',
+      arguments: { artifactId: again.artifactId },
+    });
+    assert.equal(output(sent).state, 'submitted');
+    assert.deepEqual(Buffer.from(f.sent[0]!.attachments[0]!.content), Buffer.from(original));
+  } finally {
+    await c.close();
+  }
+});
+
+test('an upload link refuses changes, late use, foreign files, full days and missing permission', async () => {
+  const f = await fixture();
+  const now = Math.floor(Date.now() / 1000);
+  const put = (url: string | URL, body: Uint8Array = pdf()) =>
+    f.palim.receiveUpload(
+      new Request(url, { method: 'PUT', body: new Uint8Array(body).buffer }),
+      new URL(url).pathname.split('/')[2]!,
+    );
+  const link = async (kind: 'document' | 'image' = 'document') =>
+    (await f.palim.uploadLink('alice', { filename: 'paper.pdf', kind })).uploadUrl;
+  f.setTime(now);
+
+  for (const [key, value] of [
+    ['owner', 'bob'],
+    ['kind', 'image'],
+    ['filename', 'other.pdf'],
+    ['expires', String(now + 599)],
+    ['signature', '0'.repeat(64)],
+  ] as const) {
+    const changed = new URL(await link());
+    changed.searchParams.set(key, value);
+    await assert.rejects(put(changed), { code: 'ACCESS_DENIED' }, key);
+  }
+  const moved = new URL(await link());
+  moved.pathname = `/upload/${crypto.randomUUID()}`;
+  await assert.rejects(put(moved), { code: 'ACCESS_DENIED' });
+
+  const late = await link();
+  f.setTime(now + 600);
+  await assert.rejects(put(late), { code: 'LINK_EXPIRED' });
+  f.setTime(now);
+
+  await assert.rejects(put(await link(), new TextEncoder().encode('not a book')));
+  await assert.rejects(put(await link('image')), { code: 'IMAGE_FORMAT' });
+  assert.equal(f.objects.size, 0);
+  assert.equal((await put(await link('image'), sampleImage())).kind, 'image');
+
+  const waiting = await link();
+  for (let i = 0; i < 20; i++)
+    f.sql
+      .prepare('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)')
+      .run(`full-${i}`, 'alice', 'upload', now);
+  await assert.rejects(put(waiting), { code: 'DAILY_LIMIT' });
+
+  const reader = await connect(f, 'alice', ['books:read', 'books:send']);
+  try {
+    const denied = await reader.client.callTool({
+      name: 'create_upload_link',
+      arguments: { filename: 'paper.pdf' },
+    });
+    assert.equal(output(denied).code, 'SCOPE_REQUIRED');
+  } finally {
+    await reader.close();
   }
 });

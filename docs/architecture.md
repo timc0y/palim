@@ -45,6 +45,10 @@ is checked again and those bytes become the attachment.
 A file can also come from an agent's client as an HTTPS address. Those downloads go through
 Cloudflare's public-only network. IP addresses, local names, credentials and redirects are refused.
 
+An agent that can run commands uploads a local file through a signed link instead. The link names the
+account, the file and its ID, lasts 10 minutes and works once: the ID is claimed in D1 with the
+day's upload allowance, so a second use finds it taken.
+
 ## Accounts
 
 - **Browser.** Better Auth signs people in with an encrypted, five-minute email code. The session
@@ -80,6 +84,7 @@ sessions, tokens and agent grants at once.
 | -------------------------- | ---------- |
 | Files and previews         | 24 hours   |
 | Private links              | 15 minutes |
+| Upload links               | 10 minutes |
 | Sign-in codes              | 5 minutes  |
 | Sessions                   | 7 days     |
 | Creation and upload counts | 2 days     |

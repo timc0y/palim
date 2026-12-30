@@ -55,6 +55,10 @@ export async function appFetch(request: Request, env: Env): Promise<Response> {
       });
     }
   }
+  // The signed link is the permission here; no cookie or token is read.
+  const upload = /^\/upload\/([a-f0-9-]{36})$/.exec(path);
+  if (upload && request.method === 'PUT')
+    return json(await palim.receiveUpload(request, upload[1]!), 201);
   if (path.startsWith('/api/')) {
     const { id: owner, email } = await requireSession(request, env);
     if (!['GET', 'HEAD'].includes(request.method)) checkOrigin(request, env.ORIGIN);

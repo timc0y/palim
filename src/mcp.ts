@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
-import { BookSchema, LIMITS, ReceiptSchema } from './schema.js';
+import { BookSchema, LIMITS, ReceiptSchema, UploadLinkSchema } from './schema.js';
 import { Palim, publicReceipt } from './service.js';
 import { publicError, PalimError } from './errors.js';
 import { publicFileUrl } from './file-url.js';
@@ -214,6 +214,18 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
           true,
         ),
       ),
+  );
+  server.registerTool(
+    'create_upload_link',
+    {
+      title: 'Upload a file from this computer',
+      description:
+        'Get a private link for putting one local EPUB, PDF, PNG or JPEG into this account. Use it when the file is on a computer where you can run commands; never publish a file to make it reachable. PUT the raw bytes to uploadUrl, for example with the returned curl command. The link works once and expires in 10 minutes. Then use the artifactId with send_document or as a figure’s assetId. Never sends mail.',
+      inputSchema: UploadLinkSchema,
+      _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['books:write'] }] },
+      annotations: { ...externalAction, openWorldHint: false },
+    },
+    async (input) => run('books:write', () => palim.uploadLink(owner, input)),
   );
   server.registerTool(
     'send_document',
