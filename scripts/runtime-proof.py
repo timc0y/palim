@@ -319,6 +319,13 @@ try:
     renewed_download = urllib.parse.urlsplit(refreshed['structuredContent']['downloadUrl'])
     status, _, renewed_epub = request(renewed_download.path + '?' + renewed_download.query)
     assert status == 200 and renewed_epub == epub
+    # The Japanese font is a served file here, not a module, so only workerd proves it loads.
+    status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 23, 'method': 'tools/call', 'params': {'name': 'check_book', 'arguments': {'title': '眠れない夜のために', 'language': 'ja', 'chapters': [{'title': '夜', 'markdown': '眠れない夜の読みもの。\n\n![時間](figure:hours)'}], 'figures': [{'id': 'hours', 'kind': 'bars', 'unit': '時間', 'alt': '平日と休日の睡眠時間', 'caption': '睡眠時間', 'source': '説明のための例', 'data': [{'label': '平日', 'value': 6}, {'label': '休日の朝', 'value': 8}]}]}}}, auth)
+    japanese = json.loads(payload)['result']
+    assert status == 200 and not japanese.get('isError'), japanese
+    assert not japanese['structuredContent']['warnings'], japanese['structuredContent']['warnings']
+    for index, picture in enumerate(part for part in japanese['content'] if part['type'] == 'image'):
+        (ARTIFACTS / f'japanese-{index}.png').write_bytes(base64.b64decode(picture['data']))
     status, _, payload = post('/api/send', {'artifactId': artifact['artifactId']})
     assert status == 400 and json.loads(payload)['code'] == 'DESTINATION_REQUIRED'
     status, _, _ = request('/api/files/' + artifact['artifactId'], 'DELETE')

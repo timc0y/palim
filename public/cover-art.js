@@ -19,6 +19,49 @@ export const BAYER = [0, 1, 2, 3, 4, 5, 6, 7].map((y) =>
   }),
 );
 
+const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff]/;
+const CLINGS = /^[\u3041-\u309fー]+$/;
+const CLOSES = /^[、。，．・：；！？）」』】〉》〕〜～ー…]+$/;
+const OPENS = /[（「『【〈《〔]$/;
+const PHRASE = 8;
+
+/**
+ * The places a line may break. Most writing breaks at its spaces. Japanese has none, so it breaks
+ * between phrases: particles stay with their word, and brackets and stops with what they mark.
+ * @param {string} text
+ * @returns {{ word: string, gap: '' | ' ' }[]} each word, and what separates it from the last
+ */
+export function lineWords(text) {
+  return text
+    .trim()
+    .split(/\s+/u)
+    .flatMap((run, i) =>
+      (JAPANESE.test(run) ? phrases(run) : [run]).map((word, j) => ({
+        word,
+        gap: i && !j ? ' ' : '',
+      })),
+    );
+}
+
+/** @param {string} run */
+function phrases(run) {
+  /** @type {string[]} */
+  const found = [];
+  for (const { segment } of new Intl.Segmenter('ja', { granularity: 'word' }).segment(run)) {
+    const last = found.at(-1);
+    const joins =
+      last &&
+      (CLOSES.test(segment) ||
+        OPENS.test(last) ||
+        (CLINGS.test(segment) &&
+          !CLOSES.test(last.slice(-1)) &&
+          last.length + segment.length <= PHRASE));
+    if (joins) found[found.length - 1] += segment;
+    else found.push(segment);
+  }
+  return found;
+}
+
 /** @param {string} text */
 function randomFrom(text) {
   let state = 2166136261;

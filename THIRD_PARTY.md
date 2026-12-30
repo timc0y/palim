@@ -23,12 +23,13 @@ The resvg WebAssembly is bundled without changes. Its source is available at the
 All fonts are self-hosted under the SIL Open Font License. Each licence sits beside its files in
 [`public/fonts/`](public/fonts).
 
-| Font                                                 | Files                              | Licence                                                             |
-| ---------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
-| [Allo](https://allo.joshpuckett.me/) by Josh Puckett | Variable, Latin and Latin Extended | [`Allo-OFL.txt`](public/fonts/Allo-OFL.txt)                         |
-| [IBM Plex Serif](https://github.com/IBM/plex)        | 400 and 600                        | [`IBMPlexSansSerif-OFL.txt`](public/fonts/IBMPlexSansSerif-OFL.txt) |
-| [IBM Plex Mono](https://github.com/IBM/plex)         | 400 and 500                        | [`IBMPlexMono-OFL.txt`](public/fonts/IBMPlexMono-OFL.txt)           |
-| [Manrope](https://github.com/googlefonts/manrope)    | Variable, Latin and Latin Extended | [`Manrope-OFL.txt`](public/fonts/Manrope-OFL.txt)                   |
+| Font                                                                 | Files                              | Licence                                                             |
+| -------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| [Allo](https://allo.joshpuckett.me/) by Josh Puckett                 | Variable, Latin and Latin Extended | [`Allo-OFL.txt`](public/fonts/Allo-OFL.txt)                         |
+| [IBM Plex Serif](https://github.com/IBM/plex)                        | 400 and 600                        | [`IBMPlexSansSerif-OFL.txt`](public/fonts/IBMPlexSansSerif-OFL.txt) |
+| [IBM Plex Mono](https://github.com/IBM/plex)                         | 400 and 500                        | [`IBMPlexMono-OFL.txt`](public/fonts/IBMPlexMono-OFL.txt)           |
+| [Manrope](https://github.com/googlefonts/manrope)                    | Variable, Latin and Latin Extended | [`Manrope-OFL.txt`](public/fonts/Manrope-OFL.txt)                   |
+| [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) | Medium                             | [`ZenKakuGothicNew-OFL.txt`](public/fonts/ZenKakuGothicNew-OFL.txt) |
 
-`src/reading-fonts.ts` embeds Manrope at 400, 600 and 800 to letter covers and figures. An EPUB
+`src/reading-fonts.ts` embeds Manrope at 400, 600 and 800 to letter covers and figures. Zen Kaku Gothic New letters the Japanese in them. An EPUB
 embeds no fonts.

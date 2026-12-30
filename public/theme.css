@@ -695,6 +695,7 @@ button:is([aria-busy='true'], [data-busy]) {
   font: 600 15.3cqi/1.04 var(--reading);
   letter-spacing: -0.035em;
   text-wrap: balance;
+  word-break: keep-all;
 }
 .sketch-title:empty::before {
   content: 'Book title';

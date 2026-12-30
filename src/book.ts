@@ -12,13 +12,12 @@ import {
   equationParts,
   coverSvg,
   palimMark,
-  coverCanDraw,
   type Asset,
 } from './figures.js';
 import { invariant, PalimError } from './errors.js';
 import { imageInfo } from './image.js';
 import { canEmail, safeFilename } from './mail.js';
-import { rasterize } from './raster.js';
+import { canDraw, rasterize } from './raster.js';
 import { BOOK_CSS, PREVIEW_CSS, PALIM_PALETTE } from './book-styles.js';
 
 const dataUrl = (type: string, bytes: Uint8Array) => `data:${type};base64,${base64(bytes)}`;
@@ -716,7 +715,7 @@ export async function buildParsedBook(
     loi: Illustration[] = [],
     details: string[] = [],
     preview: string[] = [];
-  if (!coverCanDraw(coverTitle, coverSubtitle, book.creator))
+  if (!(await canDraw([coverTitle, coverSubtitle, book.creator].join(' '))))
     warnings.push(
       'The cover cannot draw some characters in the title, subtitle or author, so those are missing from the cover image. The text inside the book is unaffected.',
     );

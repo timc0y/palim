@@ -25,6 +25,12 @@
     "open-source"
   ],
   "license": "MIT",
+  "imports": {
+    "#japanese-font": {
+      "workerd": "./src/japanese-font.workerd.ts",
+      "default": "./src/japanese-font.ts"
+    }
+  },
   "engines": {
     "node": ">=22.19.0"
   },

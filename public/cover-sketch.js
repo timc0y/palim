@@ -1,6 +1,9 @@
-import { BAYER, coverArt } from './cover-art.js';
+import { BAYER, coverArt, lineWords } from './cover-art.js';
 
 const STEPS = 8;
+// A Japanese letter is about as wide as this many Latin ones.
+const letters = (text) =>
+  text.length + (text.match(/[\u3000-\u30ff\u3400-\u9fff]/g)?.length ?? 0) * 0.65;
 const mask = (step) =>
   `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="${BAYER.flatMap(
@@ -28,12 +31,17 @@ export function coverSketch(cover) {
 
   function letter() {
     const { title, author = '', plain = false } = book;
-    heading.textContent = title;
+    const words = lineWords(title);
+    // The browser may break only where the finished cover would.
+    heading.textContent = words
+      .map(({ word, gap }, i) => (i && !gap ? '\u200b' : gap) + word)
+      .join('');
+    heading.lang = /[\u3040-\u30ff]/.test(title) ? 'ja' : '';
     byline.textContent = author;
     cover.classList.toggle('is-plain', plain);
     // Approximate the generated cover: fill the width, then shrink for long words and titles.
-    const longest = Math.max(5, ...title.split(/\s+/).map((word) => word.length));
-    const size = Math.min(15.3, 138 / longest, 78 / Math.sqrt(Math.max(1, title.length)));
+    const longest = Math.max(5, ...words.map(({ word }) => letters(word)));
+    const size = Math.min(15.3, 138 / longest, 78 / Math.sqrt(Math.max(1, letters(title))));
     heading.style.fontSize = `${size}cqi`;
     const { top, height } = cover.getBoundingClientRect();
     if (!height || plain) return;

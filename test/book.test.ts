@@ -6,7 +6,8 @@ import { inspectDocument, inspectZip } from '../src/archive.js';
 import { BookSchema, LIMITS } from '../src/schema.js';
 import { parseXml } from '../src/xml.js';
 import { staticSvg, coverSvg } from '../src/figures.js';
-import { coverArt, openerArt } from '../public/cover-art.js';
+import { coverArt, lineWords, openerArt } from '../public/cover-art.js';
+import { rasterize } from '../src/raster.js';
 import { BOOK_CSS, PREVIEW_CSS, PALIM_FONTS, PALIM_PALETTE } from '../src/book-styles.js';
 import { simpleBook, pdf } from './helpers.js';
 const time = new Date('2026-10-25T00:00:00Z');
@@ -403,6 +404,35 @@ test('a title the cover fonts cannot draw is reported instead of silently lost',
   );
   const cyrillic = await buildBook({ ...simpleBook, title: 'Как работают маяки' }, new Map(), time);
   assert.equal(cyrillic.warnings.filter((warning) => warning.includes('cover')).length, 1);
+});
+
+test('a Japanese title is lettered on the cover and breaks between phrases', async () => {
+  const words = (text: string) => lineWords(text).map(({ word, gap }) => gap + word);
+  assert.deepEqual(words('The long  winter'), ['The', ' long', ' winter']);
+  const night = words('眠れない夜のために、読む本（上）');
+  assert.equal(night.join(''), '眠れない夜のために、読む本（上）');
+  assert.ok(night.includes('夜のために、'));
+  for (const word of night) assert.doesNotMatch(word, /^[、。）ーのにを]|（$/);
+
+  const title = '眠れない夜のために';
+  const book = {
+    ...simpleBook,
+    title,
+    subtitle: '～光と影～',
+    creator: '山田 花子',
+    language: 'ja',
+  };
+  assert.deepEqual((await buildBook(book, new Map(), time)).warnings, []);
+  // Every character leaves a mark: a blank would match the same drawing without it.
+  const drawn = (text: string) =>
+    rasterize(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><text x="10" y="80" font-family="Manrope" font-size="70">${text}</text></svg>`,
+    );
+  const blank = Buffer.from(await drawn(''));
+  for (const ch of '眠夜のアー～―々「') assert.ok(!blank.equals(await drawn(ch)), ch);
+  // Characters this font lacks are still reported.
+  const rare = await buildBook({ ...book, title: '한국어' }, new Map(), time);
+  assert.equal(rare.warnings.filter((warning) => warning.includes('cover')).length, 1);
 });
 
 test('a title always draws the same cover art, and another title draws something else', () => {

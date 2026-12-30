@@ -1,4 +1,4 @@
-import { coverArt } from '../public/cover-art.js';
+import { coverArt, lineWords } from '../public/cover-art.js';
 import { render } from 'pele';
 import { escapeXml as e, parseXml } from './xml.js';
 import { invariant, PalimError } from './errors.js';
@@ -138,8 +138,8 @@ function labelWidth(text: string, size: number): number {
 function wrapLabel(text: string, size: number, width: number, measure = labelWidth): string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of text.trim().split(/\s+/u)) {
-    const joined = line ? line + ' ' + word : word;
+  for (const { word, gap } of lineWords(text)) {
+    const joined = line ? line + gap + word : word;
     if (measure(joined, size) <= width) {
       line = joined;
       continue;
@@ -950,14 +950,6 @@ export function palimMark(x: number, y: number, scale: number, palette: MarkPale
   return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M8.6 1.6c0-.9.9-1.5 1.7-1.1l6.4 2.7c.6.3 1 .9 1 1.6v12.1c0 .9-.9 1.5-1.7 1.1l-2.3-1V7.6c0-1.4-.8-2.6-2.1-3.1L8.6 3.2V1.6Z" fill="${palette.back}"/><path d="M2.2 5.4c0-.9.9-1.5 1.7-1.1l6.4 2.7c.6.3 1 .9 1 1.6v11.8c0 .9-.9 1.5-1.7 1.1l-6.4-2.7c-.6-.3-1-.9-1-1.6V5.4Z" fill="${palette.front}"/></g>`;
 }
 
-// Characters the fonts embedded in src/reading-fonts.ts can draw (their combined cmaps).
-// The rasterizer silently skips anything else, so the caller warns instead of shipping a
-// cover that looks finished but has lost its title. Regenerate this when those fonts change.
-const COVER_GLYPHS =
-  /^[\u{0}\u{d}\u{20}-\u{7e}\u{a0}-\u{113}\u{116}-\u{12b}\u{12e}-\u{131}\u{134}-\u{137}\u{139}-\u{13e}\u{141}-\u{148}\u{14a}-\u{14d}\u{150}-\u{17e}\u{192}\u{1a0}-\u{1a1}\u{1af}-\u{1b0}\u{218}-\u{21b}\u{2c6}-\u{2c7}\u{2d8}-\u{2dd}\u{1e80}-\u{1e85}\u{1e9e}\u{1ea0}-\u{1ef9}\u{2011}\u{2013}-\u{2014}\u{2018}-\u{201a}\u{201c}-\u{2022}\u{2026}\u{2030}\u{2039}-\u{203a}\u{2044}\u{2060}\u{20a3}\u{20a9}-\u{20ac}\u{20ae}\u{20b1}\u{20b4}\u{20b9}-\u{20ba}\u{20bd}\u{2122}\u{2190}-\u{2193}\u{2212}\u{2215}\u{221e}\u{2260}\u{2264}-\u{2265}]*$/u;
-export const coverCanDraw = (...text: (string | undefined)[]) =>
-  text.every((part) => !part || COVER_GLYPHS.test(part));
-
 export function coverSvg(
   title: string,
   subtitle: string | undefined,
@@ -974,7 +966,8 @@ export function coverSvg(
     measure = labelWidth,
   ) => {
     if (!text.trim()) return { lines: [], size: 0, step: 0 };
-    const words = text.trim().split(/\s+/);
+    const parts = lineWords(text);
+    const words = parts.map(({ word }) => word);
     let size = maximum;
     let lines = wrapLabel(text, size, width, measure);
     // Try a smaller setting before splitting a long word or shrinking a tall stack.
@@ -1029,7 +1022,7 @@ export function coverSvg(
       for (let i = words.length - 1; i >= 0; i--) {
         let used = 0;
         for (let j = i; j < words.length; j++) {
-          used += widths[j]! + (j === i ? 0 : space);
+          used += widths[j]! + (j > i && parts[j]!.gap ? space : 0);
           if (used > width) break;
           const tail = best[j + 1]!;
           const count = tail.count + 1;
@@ -1041,7 +1034,12 @@ export function coverSvg(
       }
       lines = [];
       for (let i = 0; i < words.length; i = best[i]!.end)
-        lines.push(words.slice(i, best[i]!.end).join(' '));
+        lines.push(
+          parts
+            .slice(i, best[i]!.end)
+            .map(({ word, gap }, j) => (j ? gap : '') + word)
+            .join(''),
+        );
     }
     // Broken identifiers cannot count on normal word spacing or kerning.
     if (widestWord > width)

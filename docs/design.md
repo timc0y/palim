@@ -25,12 +25,13 @@ one. **Plain** gives a white cover with lettering only, and no chapter drawings.
 
 ## Type
 
-| Face           | Used for                                      |
-| -------------- | --------------------------------------------- |
-| Allo           | The interface, headlines included             |
-| IBM Plex Serif | Book text on screen, and writing a manuscript |
-| Manrope        | Lettering inside covers, charts and diagrams  |
-| IBM Plex Mono  | Addresses, commands and checksums             |
+| Face                | Used for                                      |
+| ------------------- | --------------------------------------------- |
+| Allo                | The interface, headlines included             |
+| IBM Plex Serif      | Book text on screen, and writing a manuscript |
+| Manrope             | Lettering inside covers, charts and diagrams  |
+| Zen Kaku Gothic New | Japanese lettering in the same places         |
+| IBM Plex Mono       | Addresses, commands and checksums             |
 
 Headlines are medium weight. Size makes the hierarchy, not boldness. An EPUB sets no typeface or
 colour, so the reader's own settings apply.

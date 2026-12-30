@@ -33,6 +33,9 @@ which picks one of six drawings and its shape. Each drawing is a function from a
 brightness, and an 8×8 ordered dither turns brightness into dots. The Worker and the browser import
 the same file, so the live preview and the finished book agree.
 
+Japanese titles break between phrases, since they have no spaces. Their font is 2 MB, so
+`src/raster.ts` loads it only when a cover or figure needs it.
+
 ## Forwarding a file
 
 `src/archive.ts` reads bounded metadata to recognise the file and never writes to it. The original
