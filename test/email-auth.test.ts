@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { authRoute, session } from '../src/auth.js';
 import { authentication } from '../src/login.js';
 import { Store } from '../src/store.js';
+import { LIMITS } from '../src/schema.js';
 import { fixture, simpleBook, NOW } from './helpers.js';
 const req = (path: string, value: unknown, cookie = '') =>
   new Request('https://palim.example' + path, {
@@ -198,12 +199,12 @@ test('shared ledger protects the last returning login slot from new users and do
       "INSERT INTO auth_users(id,name,email,emailVerified,createdAt,updatedAt) VALUES('returning','User','return@example.invalid',1,?,?)",
     )
     .run(now * 1000, now * 1000);
-  for (let i = 0; i < 499; i++)
+  for (let i = 0; i < LIMITS.globalDaily - 1; i++)
     f.sql
       .prepare(
         "INSERT INTO mail_attempts(id,purpose,recipient_hash,created_at) VALUES(?,?,'hash',?)",
       )
-      .run('used-' + i, i < 199 ? 'login' : 'document', now);
+      .run('used-' + i, i < LIMITS.loginDaily - 1 ? 'login' : 'document', now);
   const a = await f.palim.create('alice', simpleBook);
   const limited = await authRoute(send(), f.env);
   assert.equal(((await limited?.json()) as { returningOnly: boolean }).returningOnly, true);
@@ -212,7 +213,7 @@ test('shared ledger protects the last returning login slot from new users and do
     new Store(f.env.DB).claimLogin('login-hash', 'return@example.invalid', 'network', false),
     f.palim.send('alice', a.artifactId),
   ]);
-  assert.equal(f.sql.prepare('SELECT count(*) n FROM mail_attempts').get()!.n, 500);
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM mail_attempts').get()!.n, LIMITS.globalDaily);
   assert.ok(result[0].status === 'fulfilled' && result[0].value.id);
   assert.equal(result[1].status, 'rejected');
   assert.equal(f.sent.length, 0);

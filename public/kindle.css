@@ -167,9 +167,29 @@ a {
   border-color: var(--focus);
   box-shadow: 0 1px var(--focus);
 }
-.hero .cta-primary {
+.try > input + label {
+  margin-top: 1.25rem;
+}
+.try > .try-small {
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
   margin-top: 1.5rem;
+}
+.hero-actions > :is(button, .cta-primary) {
   padding-inline: 1.5rem;
+}
+.cover-problem {
+  margin: 0.75rem 0 0;
+  font: 400 var(--type-small) / 1.4 var(--ui);
+}
+.cover-problem:empty {
+  display: none;
 }
 .quiet-link {
   display: inline-flex;
@@ -601,7 +621,7 @@ a {
   .try {
     margin-top: 1.75rem;
   }
-  .hero .cta-primary {
+  .hero-actions {
     margin-top: 0.75rem;
   }
 }

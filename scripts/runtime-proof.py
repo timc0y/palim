@@ -771,6 +771,32 @@ try:
             expect(browser_page.locator('#reader-choice')).to_be_hidden()
             browser_page.screenshot(path=str(ARTIFACTS / 'workspace-empty-mobile.png'), full_page=True)
             assert abs(browser_page.locator('#studio-title').bounding_box()['x'] - browser_page.locator('#title').bounding_box()['x']) <= 1
+            # A title tried on the homepage follows to the cover page, saves as a picture, then opens in Studio.
+            cover_tab = context.new_page()
+            cover_tab.goto(ORIGIN + '/')
+            cover_tab.locator('#try-title').fill('Small hours')
+            cover_tab.locator('#try-keep').click()
+            expect(cover_tab).to_have_url(ORIGIN + '/cover')
+            expect(cover_tab.locator('#try-title')).to_have_value('Small hours')
+            cover_tab.locator('#try-author').fill('Ada Quill')
+            with cover_tab.expect_download() as cover_download:
+                cover_tab.locator('#save-cover').click()
+            assert cover_download.value.suggested_filename == 'small-hours.png'
+            cover_png = Path(cover_download.value.path()).read_bytes()
+            assert cover_png[:8] == b'\x89PNG\r\n\x1a\n'
+            assert (int.from_bytes(cover_png[16:20], 'big'), int.from_bytes(cover_png[20:24], 'big')) == (1200, 1600)
+            assert len(cover_png) > 20_000
+            cover_tab.locator('#try-title').fill(' ')
+            expect(cover_tab.locator('#save-cover')).to_be_disabled()
+            cover_tab.locator('#try-title').fill('Small hours')
+            for width in (320, 390, 768, 1440):
+                cover_tab.set_viewport_size({'width': width, 'height': 1000})
+                assert not cover_tab.evaluate('document.documentElement.scrollWidth > innerWidth')
+                cover_tab.screenshot(path=str(ARTIFACTS / f'cover-page-{width}.png'), full_page=True)
+            cover_tab.get_by_role('link', name='Make this book').click()
+            expect(cover_tab.locator('#title')).to_have_value('Small hours')
+            expect(cover_tab.locator('#creator')).to_have_value('Ada Quill')
+            cover_tab.close()
             browser_page.locator('.reader-tabs a[href="#files-panel"]').click()
             expect(browser_page.locator('#files-heading')).to_be_hidden()
             expect(browser_page.locator('#empty-shelf-help')).to_be_visible()

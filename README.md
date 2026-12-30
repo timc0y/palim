@@ -3,7 +3,7 @@
 **Send your chats to your Kindle.** Palim turns a long chat, your notes or a draft into a short
 illustrated book you can read away from your phone.
 
-[**palim.pages.dev**](https://palim.pages.dev) · [Download a sample book](https://palim.pages.dev/sample.epub) · [Connect an agent](#connect-an-agent) · [Host your own](docs/deployment.md)
+[**palim.pages.dev**](https://palim.pages.dev) · [Draw a cover](https://palim.pages.dev/cover) · [Download a sample book](https://palim.pages.dev/sample.epub) · [Connect an agent](#connect-an-agent) · [Host your own](docs/deployment.md)
 
 [![Checks](https://github.com/timc0y/palim/actions/workflows/checks.yml/badge.svg)](https://github.com/timc0y/palim/actions/workflows/checks.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-141414.svg)](LICENSE)

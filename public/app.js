@@ -1716,7 +1716,7 @@ function moveBook(update) {
     return update();
   return document.startViewTransition(update).updateCallbackDone;
 }
-/** Continue with the cover someone tried on the homepage, unless a draft is already here. */
+/** Continue with the cover someone tried on another page, unless a draft is already here. */
 function takeTriedCover() {
   let book;
   try {
@@ -1727,6 +1727,7 @@ function takeTriedCover() {
   }
   if (typeof book?.title !== 'string' || $('title').value || $('manuscript').value) return;
   $('title').value = book.title.slice(0, 160);
+  if (typeof book.author === 'string') $('creator').value = book.author.slice(0, 160);
   $('plain').checked = book.plain === true;
   drawing = Number.isInteger(book.drawing) ? Math.min(99, Math.max(0, book.drawing)) : 0;
   updateCoverSketch();

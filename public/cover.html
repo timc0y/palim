@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Type a title. Get a cover. · Palim</title>
+    <meta
+      name="description"
+      content="Every title draws its own book cover. Type yours, save the picture and share it. Free, with no sign-in."
+    />
+    <link rel="canonical" href="https://palim.pages.dev/cover" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Palim" />
+    <meta property="og:title" content="Type a title. Get a cover." />
+    <meta
+      property="og:description"
+      content="Every title draws its own book cover. Type yours, save the picture and share it. Free, with no sign-in."
+    />
+    <meta property="og:url" content="https://palim.pages.dev/cover" />
+    <meta property="og:image" content="https://palim.pages.dev/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Type a title. Get a cover. Three black covers, each with its own drawing in white dots."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Type a title. Get a cover." />
+    <meta
+      name="twitter:description"
+      content="Every title draws its own book cover. Type yours, save the picture and share it. Free, with no sign-in."
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Type a title. Get a cover. Three black covers, each with its own drawing in white dots."
+    />
+    <meta name="twitter:image" content="https://palim.pages.dev/og-cover.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/kindle.css" />
+    <link
+      rel="preload"
+      href="/fonts/Allo-Friendly-Latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="module" src="/cover.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#cover-title">Skip to content</a>
+
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/"
+          ><img src="/icons/folio.svg" width="20" height="22" alt="" />Palim</a
+        >
+        <nav class="top-nav" aria-label="Primary">
+          <a href="/app#create-panel">Studio</a>
+        </nav>
+      </header>
+
+      <main id="page" class="home" tabindex="-1">
+        <section class="hero" aria-labelledby="cover-title">
+          <div class="hero-copy">
+            <h1 id="cover-title" tabindex="-1">Type a title. Get a cover.</h1>
+            <p>Every title draws its own. No sign-in, and what you type stays in your browser.</p>
+            <div class="try">
+              <label for="try-title">Title</label>
+              <input
+                id="try-title"
+                dir="auto"
+                autocomplete="off"
+                enterkeyhint="done"
+                maxlength="80"
+                value="The long winter"
+              />
+              <label for="try-author">Author, if you like</label>
+              <input
+                class="try-small"
+                id="try-author"
+                dir="auto"
+                autocomplete="off"
+                enterkeyhint="done"
+                maxlength="40"
+              />
+              <div class="look">
+                <label class="check"
+                  ><input type="checkbox" id="try-plain" />Plain, no drawings</label
+                >
+                <button type="button" class="plain-button" id="try-shuffle">
+                  Try another drawing
+                </button>
+              </div>
+              <div class="hero-actions">
+                <button type="button" class="cta-primary" id="save-cover">Save picture</button>
+                <button type="button" class="cta-secondary" id="share-cover" hidden>Share</button>
+                <a class="quiet-link" href="/app#create-panel" data-carry>Make this book</a>
+              </div>
+              <p class="cover-problem" id="cover-problem" role="alert"></p>
+            </div>
+          </div>
+          <div class="hero-cover" id="try-cover">
+            <img
+              src="/images/covers/winter.png"
+              width="1200"
+              height="1600"
+              fetchpriority="high"
+              alt="Cover of The long winter, drawn in white dots on black."
+            />
+            <div class="cover-sketch" aria-hidden="true" hidden>
+              <strong class="sketch-title" dir="auto"></strong>
+              <span class="sketch-author" dir="auto"></span>
+              <svg viewBox="0 0 1200 1600"><path /></svg>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <nav class="footer-links" aria-label="Palim links">
+          <a href="/status">Status &amp; help</a
+          ><a class="privacy" href="/privacy">Privacy &amp; terms</a
+          ><a href="https://github.com/timc0y/palim" rel="noreferrer">Source code</a>
+        </nav>
+        <p class="legal">
+          Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
+          Palim is independent and not endorsed by Amazon.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

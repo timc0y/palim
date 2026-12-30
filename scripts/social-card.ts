@@ -26,6 +26,32 @@ const ogCard = await rasterize(
 );
 await writeFile('public/og.png', ogCard);
 
+// The cover page's card: three titles, three drawings.
+const trio = ['What the tide leaves', 'Why evening turns red', 'Small hours']
+  .map((title, i) =>
+    coverSvg(title, undefined, undefined)
+      .replace('<svg ', `<svg x="${492 + i * 224}" y="${[150, 78, 222][i]}" `)
+      .replace('width="1200" height="1600"', 'width="204" height="272"'),
+  )
+  .join('');
+await writeFile(
+  'public/og-cover.png',
+  await rasterize(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="${sans}">
+    <rect width="1200" height="630" fill="#f1f1f1"/>
+    ${palimMark(62, 58, 1.7, PALIM_MARK_COLOUR)}
+    <g fill="${PALIM_PALETTE.ink}" font-weight="600">
+      <text x="106" y="88" font-size="33" letter-spacing="-1">Palim</text>
+      <g font-size="70" letter-spacing="-3">
+        <text x="56" y="336">Type a title.</text>
+        <text x="56" y="414">Get a cover.</text>
+      </g>
+    </g>
+    ${trio}
+  </svg>`,
+  ),
+);
+
 // The cover the homepage opens with, from the same code every book uses.
 await mkdir('public/images/covers', { recursive: true });
 await writeFile(
