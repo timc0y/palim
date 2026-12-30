@@ -471,7 +471,10 @@ function renderTrace(figure: Extract<Figure, { kind: 'trace' }>) {
   const thresholds = figure.thresholds ?? [];
   const pins = figure.pins ?? [];
   const times = [...thresholds, ...pins].map((point) => point.at);
-  const start = Math.min(0, ...times);
+  const first = Math.min(...figure.lanes.map((lane) => lane.start), ...times);
+  // Lengths are read from zero. Dates far from it would all be slivers at the end.
+  const last = Math.max(...figure.lanes.map((lane) => lane.start + lane.duration), ...times);
+  const start = first > (last - first) * 2 ? first : Math.min(0, first);
   const end = Math.max(
     figure.total ?? 0,
     ...figure.lanes.map((lane) => lane.start + lane.duration),
@@ -493,18 +496,19 @@ function renderTrace(figure: Extract<Figure, { kind: 'trace' }>) {
   // Keep the scale and durations in one unit, including sub-unit intervals.
   text(figure.unit, left, 24, 'start', SOFT);
   y += 40;
-  const middle = (start + end) / 2;
-  const from = String(start);
-  const to = String(end);
+  const tidy = (value: number) => String(Number(value.toPrecision(12)));
+  const middle = tidy((start + end) / 2);
+  const from = tidy(start);
+  const to = tidy(end);
   text(from, left, 22);
   if (labelWidth(from, 22) + labelWidth(to, 22) > span - 16) y += 28;
   else if (
-    middle > start &&
-    middle < end &&
-    Math.max(labelWidth(from, 22), labelWidth(to, 22)) + labelWidth(String(middle), 22) / 2 <
-      span / 2 - 16
+    !(YEARS.test(figure.unit) && middle.includes('.')) &&
+    Number(middle) > start &&
+    Number(middle) < end &&
+    Math.max(labelWidth(from, 22), labelWidth(to, 22)) + labelWidth(middle, 22) / 2 < span / 2 - 16
   )
-    text(String(middle), width / 2, 22, 'middle', SOFT);
+    text(middle, width / 2, 22, 'middle', SOFT);
   text(to, right, 22, 'end');
   y += 14;
   marks.push(`<path d="M${left} ${y}h${span}" stroke="${SOFT}" stroke-width="2"/>`);
@@ -855,6 +859,7 @@ function renderTable(figure: Extract<Figure, { kind: 'table' }>): {
 }
 
 /** A number as a reader would write it: grouped for the language, with the £ or % its unit starts with. */
+const YEARS = /^\s*years?\s*$/i;
 export function amount(value: number, unit = '', language = 'en'): string {
   // Grouping would spell out hundreds of zeros in a very large number.
   if (Math.abs(value) >= 1e15) return String(value);
@@ -862,6 +867,8 @@ export function amount(value: number, unit = '', language = 'en'): string {
   const digits = new Intl.NumberFormat(language, {
     maximumFractionDigits: 20,
     numberingSystem: 'latn',
+    // 2,015 is a number; 2015 is a year.
+    useGrouping: !YEARS.test(unit),
   });
   if (sign === '%') return `${digits.format(value)}%`;
   return (value < 0 ? '-' : '') + sign + digits.format(Math.abs(value));
@@ -890,7 +897,7 @@ export function renderFigureSvg(
       const exact = String(point.value);
       const rounded = exact.length > 12;
       const value = rounded
-        ? point.value.toPrecision(4)
+        ? amount(Number(point.value.toPrecision(4)), figure.unit, language)
         : amount(point.value, figure.unit, language);
       const valueWidth = labelWidth(value, 30) + (rounded ? 32 : 0);
       const labelLines = wrapLabel(point.label, 30, 512);

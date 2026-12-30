@@ -20,8 +20,14 @@ interface Draft {
   words: number;
 }
 
+// Japanese and Chinese put no spaces between words; about two characters make one.
+const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu;
 const count = (text: string) =>
-  text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  Math.ceil((text.match(UNSPACED)?.length ?? 0) / 2) +
+  text
+    .replace(UNSPACED, ' ')
+    .split(/\s+/)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 const quote = (text: string) => {
   const words = text.trim().split(/\s+/);
   return `“${words.slice(0, 12).join(' ')}${words.length > 12 ? '…' : ''}”`;
@@ -141,12 +147,23 @@ export function editorNotes(book: Book): string[] {
 
   // What the reader can check.
   const cited = new Set(
-    book.chapters.flatMap(({ markdown }) => Array.from(markdown.matchAll(CITATION), (m) => m[1]!)),
+    Array.from(JSON.stringify([book.chapters, book.figures]).matchAll(CITATION), (m) => m[1]!),
+  );
+  // A chapter's claims may be cited in its notes or in the figures it shows.
+  const support = new Map(
+    book.chapters.map(({ title, markdown, footnotes }) => [
+      title,
+      JSON.stringify([
+        markdown,
+        footnotes,
+        book.figures.filter(({ id }) => markdown.includes(`(figure:${id})`)),
+      ]),
+    ]),
   );
   const loose = book.sources.filter(({ id }) => !id || !cited.has(id));
-  const unsupported = named(({ markdown, blocks }) => {
+  const unsupported = named(({ title, blocks }) => {
     const claims = blocks.reduce((n, { text }) => n + (text.match(FIGURE)?.length ?? 0), 0);
-    return claims >= 3 && !/\[@|\]\(https:/.test(markdown);
+    return claims >= 3 && !/\[@|\]\(https:/.test(support.get(title)!);
   });
   if (!book.sources.length && unsupported.length)
     notes.push(

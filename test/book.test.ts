@@ -402,8 +402,12 @@ test('a title the cover fonts cannot draw is reported instead of silently lost',
     plain.warnings.some((warning) => warning.includes('cover')),
     false,
   );
-  const cyrillic = await buildBook({ ...simpleBook, title: 'Как работают маяки' }, new Map(), time);
-  assert.equal(cyrillic.warnings.filter((warning) => warning.includes('cover')).length, 1);
+  const count = async (title: string) =>
+    (await buildBook({ ...simpleBook, title }, new Map(), time)).warnings.filter((warning) =>
+      warning.includes('cover'),
+    ).length;
+  assert.equal(await count('Как работают маяки'), 0);
+  assert.equal(await count('كيف تعمل المنارات'), 1);
 });
 
 test('a Japanese title is lettered on the cover and breaks between phrases', async () => {
@@ -1021,4 +1025,79 @@ test('wide rotates only primitive plates and is rejected on mermaid, bars and im
       true,
       figure.kind,
     );
+});
+
+test('a drawing is lettered in full or refused, never printed with holes', async () => {
+  const drawn = (expression: string) =>
+    buildBook(
+      {
+        title: 'Swing',
+        chapters: [{ title: 'Time', markdown: '![Formula](figure:swing)' }],
+        figures: [{ id: 'swing', kind: 'equation', expression, alt: 'Formula', caption: 'One.' }],
+      },
+      new Map(),
+      time,
+    );
+  await drawn('Δt ≈ 2π√(L/g), CO₂, <Москва>');
+  await assert.rejects(drawn('Done ✓'), /Figure swing can’t draw ✓\./);
+});
+
+test('notes and links that cannot work are reported, and plain web links do', async () => {
+  const chapter = {
+    title: 'Notes',
+    markdown:
+      'One.[^a] Two.[^gone] `[^code]` [Site](http://example.com) [Mail](mailto:a@example.com)',
+    footnotes: [
+      { id: 'a', text: 'Used.' },
+      { id: 'b', text: 'Never marked.' },
+    ],
+  };
+  const { warnings, preview } = await buildBook({ title: 'Notes', chapters: [chapter] });
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0]!, /\[\^gone\] has no footnote/);
+  assert.match(warnings[1]!, /footnote b is never marked/);
+  assert.match(preview, /href="http:\/\/example\.com"/);
+  assert.match(preview, /href="mailto:a@example\.com"/);
+  const twice = [chapter.footnotes[0]!, chapter.footnotes[0]!];
+  await assert.rejects(
+    buildBook({ title: 'Notes', chapters: [{ ...chapter, footnotes: twice }] }),
+    /Footnote IDs must be unique/,
+  );
+});
+
+test('a book reads well where only Kindle shows it', async () => {
+  const figures = [
+    {
+      id: 'ratio',
+      kind: 'equation',
+      lhs: 'ratio',
+      fraction: { numerator: 'a + b', denominator: '450 nm' },
+      suffix: 'squared',
+      alt: 'A',
+      caption: 'C',
+    },
+    {
+      id: 'curve',
+      kind: 'plot',
+      xUnit: 'nm',
+      xLabels: ['400 violet', '500', '600 red'],
+      series: [{ label: 'S', values: [1, 2, 3, 4, 5] }],
+      alt: 'A',
+      caption: 'C',
+    },
+  ];
+  const markdown = 'Look.\n\n![a](figure:ratio)\n\n![b](figure:curve)';
+  const chapters = [
+    { title: 'My book', markdown },
+    { title: 'Two', markdown: 'More.' },
+  ];
+  const zip = await JSZip.loadAsync(
+    (await buildBook({ title: 'My book', chapters, figures })).bytes,
+  );
+  const read = (name: string) => zip.file(`EPUB/${name}`)!.async('string');
+  assert.match(await read('package.opf'), /<dc:creator>Palim<\/dc:creator>/);
+  assert.equal((await read('nav.xhtml')).match(/>My book</g)!.length, 1);
+  const words = await read('figures.xhtml');
+  assert.match(words, /ratio = \(\(a \+ b\) \/ 450 nm\) squared/);
+  assert.match(words, />450<[\s\S]*>550</);
 });

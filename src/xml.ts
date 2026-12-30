@@ -8,6 +8,13 @@ export const escapeXml = (s: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+export const unescapeXml = (s: string) =>
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&(?:apos|#39);/g, "'")
+    .replace(/&amp;/g, '&');
 export function parseXml(source: string) {
   if (source.length > LIMITS.xml || /<!DOCTYPE|<!ENTITY/i.test(source))
     throw new PalimError('UNSAFE_XML', 'Unsupported or oversized XML metadata.');

@@ -113,7 +113,11 @@ const tableCell = z.union([
       score: z.number().int().min(0).max(10),
       max: z.number().int().min(1).max(10).default(5),
     })
-    .strict(),
+    .strict()
+    .refine(
+      ({ score, max }) => score <= max,
+      'A score can’t be more than its max, which is 5 unless you set it',
+    ),
 ]);
 
 export const FigureSchema = z.discriminatedUnion('kind', [
@@ -201,6 +205,19 @@ export const FigureSchema = z.discriminatedUnion('kind', [
         ctx.addIssue({
           code: 'custom',
           message: `The y-range must increase: the first value is the bottom of the chart and the second the top.`,
+          path: ['yRange'],
+        });
+      const drawn = [
+        ...v.series.flatMap(({ values, band }) =>
+          values.flatMap((value, i) => [value - (band?.[i] ?? 0), value + (band?.[i] ?? 0)]),
+        ),
+        ...(v.thresholds ?? []).map(({ at }) => at),
+      ];
+      const { yRange } = v;
+      if (yRange && drawn.some((value) => value < yRange[0] || value > yRange[1]))
+        ctx.addIssue({
+          code: 'custom',
+          message: `The y-range must hold every value, band and threshold. Here they run from ${Math.min(...drawn)} to ${Math.max(...drawn)}.`,
           path: ['yRange'],
         });
       for (const pin of v.pins ?? []) {
@@ -464,7 +481,14 @@ export const BookSchema = z
             markdown: label(50_000).describe(
               'The chapter in Markdown, without its title. Cite a source as [@id], a note as [^id], and place a figure alone on a line as ![description](figure:id).',
             ),
-            footnotes: z.array(chapterFootnote).max(24).optional(),
+            footnotes: z
+              .array(chapterFootnote)
+              .max(24)
+              .refine(
+                (notes) => new Set(notes.map(({ id }) => id)).size === notes.length,
+                'Footnote IDs must be unique within a chapter',
+              )
+              .optional(),
           })
           .strict(),
       )

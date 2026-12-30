@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import MarkdownIt from 'markdown-it';
 import { CITATION, editorNotes, saidInProse } from './editor.js';
 import { BookSchema, LIMITS, type Book, type Figure } from './schema.js';
-import { escapeXml as e, xhtml, parseXml } from './xml.js';
+import { escapeXml as e, unescapeXml, xhtml, parseXml } from './xml.js';
 import { base64, sha256 } from './bytes.js';
 import {
   renderFigureSvg,
@@ -17,7 +17,7 @@ import {
 import { invariant, PalimError } from './errors.js';
 import { imageInfo } from './image.js';
 import { canEmail, safeFilename } from './mail.js';
-import { canDraw, rasterize } from './raster.js';
+import { rasterize, undrawable } from './raster.js';
 import { BOOK_CSS, PREVIEW_CSS, PALIM_PALETTE } from './book-styles.js';
 
 const dataUrl = (type: string, bytes: Uint8Array) => `data:${type};base64,${base64(bytes)}`;
@@ -50,7 +50,8 @@ type Column = { label: string; align?: 'left' | 'right' };
 function dataTable(columns: Column[], rows: string[][]): string {
   const side = (at: number) => (columns[at]!.align === 'right' ? ' style="text-align:right"' : '');
   const wide = columns.length >= 4;
-  const name = (at: number) => (wide ? ` data-label="${e(columns[at]!.label)}"` : '');
+  const name = (at: number) =>
+    wide ? ` data-label="${e(columns[at]!.label.replace(CITATION, '').trim())}"` : '';
   return [
     `<table${wide ? ' class="wide-data"' : ''}><thead><tr>`,
     ...columns.map((column, at) =>
@@ -77,15 +78,21 @@ function textTable(figure: Figure): string {
 /** What the axis says under each value. Labels can be fewer than values, spread evenly along it. */
 function axisPositions(count: number, labels?: string[]): string[] {
   if (!labels) return Array.from({ length: count }, (_, i) => String(i + 1));
-  const numbers = labels.map((label) => Number(label.replace(/,(?=\d{3})/g, '') || NaN));
+  const bare = labels.map((label) => label.replace(/,(?=\d{3})/g, ''));
+  // A word may name the ends of a scale of numbers: “400 violet, 500, 600, 700 red”.
+  const scale = bare.some((label) => /^-?[\d.]+$/.test(label));
+  const numbers = bare.map((label) =>
+    Number((scale ? /^-?[\d.]+(?= |$)/.exec(label)?.[0] : label) || NaN),
+  );
   const step = numbers[1]! - numbers[0]!;
   const even = numbers.every(
     (n, i) => i === 0 || Math.abs(n - numbers[i - 1]! - step) < Math.abs(step) * 1e-6,
   );
-  const places = (text: string) => text.split('.')[1]?.length ?? 0;
+  const places = (text: string) => /\.(\d+)/.exec(text)?.[1]!.length ?? 0;
   const least = Math.max(...labels.map(places));
   const written = (value: number) => {
-    const short = String(Number(value.toPrecision(4)));
+    const whole = String(Math.trunc(Math.abs(value))).length;
+    const short = String(Number(value.toPrecision(Math.max(4, whole + least))));
     return places(short) < least ? Number(short).toFixed(least) : short;
   };
   return Array.from({ length: count }, (_, i) => {
@@ -128,8 +135,12 @@ function figureValues(figure: Figure, language: string): string {
       );
     case 'equation': {
       const { left, fraction, right: after, grouped } = equationParts(figure);
+      // One line. Kindle breaks a stacked fraction out of its sentence.
+      const whole = (part: string) => (/[+\-−±·×÷*/]/.test(part) ? `(${part})` : part);
       const formula = fraction
-        ? `${e(left)} ${grouped ? '(' : ''}<span class="fraction"><span>${e(fraction.numerator)}</span><span class="divide"> / </span><span>${e(fraction.denominator)}</span></span>${grouped ? ')' : ''} ${e(after)}`
+        ? e(
+            `${left} ${grouped ? '(' : ''}${whole(fraction.numerator)} / ${whole(fraction.denominator)}${grouped ? ')' : ''} ${after}`,
+          )
         : e(left);
       const terms = figure.terms?.map((term) => `<li>${e(term.label)}</li>`).join('');
       return (
@@ -227,6 +238,13 @@ function curl(text: string): string {
 async function figureAsset(figure: Figure, assets: ReadonlyMap<string, Asset>, language: string) {
   if (figure.kind !== 'image') {
     const svg = renderFigureSvg(figure, language);
+    const missing = await undrawable(unescapeXml(svg.replace(/<[^>]*>/g, '')));
+    // A label with holes in it can say something false, so there is no picture without them.
+    invariant(
+      !missing.length,
+      'FIGURE_CHARACTERS',
+      `Figure ${figure.id} can’t draw ${missing.slice(0, 8).join(' ')}. Drawings are lettered in Latin, Greek, Cyrillic and Japanese. Use other words, or a table of words, which is set as text.`,
+    );
     return {
       type: 'image/png' as const,
       bytes: await rasterize(svg),
@@ -291,6 +309,7 @@ function renderChapter(
   const newFigures: BookFigure[] = [];
   const warnings: string[] = [];
   const notes: { id: string; num: number; text: string }[] = [];
+  const usedNotes = new Set<string>();
   const chapterNoteById = new Map((chapter.footnotes ?? []).map((fn) => [fn.id, fn.text]));
 
   const addNote = (text: string) => {
@@ -310,7 +329,7 @@ function renderChapter(
     if (href.startsWith('figure:')) return true;
     try {
       const u = new URL(href);
-      return u.protocol === 'https:' && !u.username && !u.password;
+      return /^(?:https?|mailto):$/.test(u.protocol) && !u.username && !u.password;
     } catch {
       return false;
     }
@@ -407,6 +426,7 @@ function renderChapter(
           header.children
             ?.map((part) => part.content)
             .join('')
+            .replace(CITATION, '')
             .trim() ?? '',
       );
       const cost =
@@ -459,10 +479,20 @@ function renderChapter(
     if (linkedText.has(tokens[at]!)) return text;
     return cite(text).replace(/\[\^([a-z0-9-]{1,24})\]/g, (match, key: string) => {
       const note = chapterNoteById.get(key);
+      if (note) usedNotes.add(key);
       return note ? addNote(note) : match;
     });
   };
   const body = md.renderer.render(tokens, md.options, {});
+  // Code may show a mark on purpose.
+  const prose = body.replace(/<(code|pre)\b[\s\S]*?<\/\1>/g, '');
+  for (const mark of new Set(prose.match(/\[\^[a-z0-9-]{1,24}\]/g)))
+    warnings.push(`${chapter.title}: ${mark} has no footnote, so it prints as it is.`);
+  for (const id of chapterNoteById.keys())
+    if (!usedNotes.has(id))
+      warnings.push(
+        `${chapter.title}: footnote ${id} is never marked with [^${id}], so it is left out.`,
+      );
   const footnotesHtml = notes.length
     ? `<div class="footnotes">${notes
         .map(
@@ -715,7 +745,7 @@ export async function buildParsedBook(
     loi: Illustration[] = [],
     details: string[] = [],
     preview: string[] = [];
-  if (!(await canDraw([coverTitle, coverSubtitle, book.creator].join(' '))))
+  if ((await undrawable([coverTitle, coverSubtitle, book.creator].join(' '))).length)
     warnings.push(
       'The cover cannot draw some characters in the title, subtitle or author, so those are missing from the cover image. The text inside the book is unaffected.',
     );
@@ -857,14 +887,14 @@ export async function buildParsedBook(
   // A short book's contents fit one page. Its sections stay in the reader's own menu.
   const countSections = (list: SectionLink[] = []): number =>
     list.reduce((n, section) => n + 1 + countSections(section.children), 0);
-  const lines = toc.reduce(
-    (n, { sections }) => n + 1 + countSections(sections),
-    details.length ? 1 : 0,
-  );
+  const lines = toc
+    .slice(1)
+    .reduce((n, { sections }) => n + 1 + countSections(sections), details.length ? 1 : 0);
   const brief = wordCount < SHORT_BOOK && lines > CONTENTS_LINES;
-  const entries = toc.map(({ href, title, sections }, index) => {
+  // The title page is the page before, so it is not listed.
+  const entries = toc.slice(1).map(({ href, title, sections }) => {
     const lang = href === 'sources.xhtml' ? ' lang="en" xml:lang="en"' : '';
-    return `<li${index && !lang ? '' : ' class="front-back"'}><a href="${href}"${lang}>${e(title)}</a>${sectionList(sections, href, brief)}</li>`;
+    return `<li${lang ? ' class="front-back"' : ''}><a href="${href}"${lang}>${e(title)}</a>${sectionList(sections, href, brief)}</li>`;
   });
   if (details.length) {
     writePage(
@@ -878,7 +908,7 @@ export async function buildParsedBook(
   }
   // Kindle ignores linear="no" and would show these pages last, so everything has a real place:
   // contents before the first chapter, figures in words at the back. One short chapter needs neither.
-  const showContents = entries.length > 2 || Boolean(toc[1]?.sections?.length);
+  const showContents = entries.length > 1 || Boolean(toc[1]?.sections?.length);
   file(
     'EPUB/nav.xhtml',
     xhtml(
@@ -905,7 +935,8 @@ export async function buildParsedBook(
       `<dc:identifier id="book-id">${identifier}</dc:identifier>`,
       `<dc:title>${e(coverTitle)}</dc:title>`,
       `<dc:language>${e(book.language)}</dc:language>`,
-      book.creator ? `<dc:creator>${e(book.creator)}</dc:creator>` : '',
+      // Kindle files a book with no author under “Unknown”.
+      `<dc:creator>${e(book.creator?.trim() || 'Palim')}</dc:creator>`,
       book.description ? `<dc:description>${e(book.description)}</dc:description>` : '',
       `<meta property="dcterms:modified">${modified}</meta>`,
       '<meta property="rendition:layout">reflowable</meta>',

@@ -11,7 +11,7 @@ const HEIGHT = 5200;
 // Characters the fonts embedded in src/reading-fonts.ts can draw (their combined cmaps).
 // Regenerate this when those fonts change.
 const MANROPE =
-  /^[\u{0}\u{d}\u{20}-\u{7e}\u{a0}-\u{113}\u{116}-\u{12b}\u{12e}-\u{131}\u{134}-\u{137}\u{139}-\u{13e}\u{141}-\u{148}\u{14a}-\u{14d}\u{150}-\u{17e}\u{192}\u{1a0}-\u{1a1}\u{1af}-\u{1b0}\u{218}-\u{21b}\u{2c6}-\u{2c7}\u{2d8}-\u{2dd}\u{1e80}-\u{1e85}\u{1e9e}\u{1ea0}-\u{1ef9}\u{2011}\u{2013}-\u{2014}\u{2018}-\u{201a}\u{201c}-\u{2022}\u{2026}\u{2030}\u{2039}-\u{203a}\u{2044}\u{2060}\u{20a3}\u{20a9}-\u{20ac}\u{20ae}\u{20b1}\u{20b4}\u{20b9}-\u{20ba}\u{20bd}\u{2122}\u{2190}-\u{2193}\u{2212}\u{2215}\u{221e}\u{2260}\u{2264}-\u{2265}]$/u;
+  /^[\u{d}\u{20}-\u{7e}\u{a0}-\u{113}\u{116}-\u{12b}\u{12e}-\u{131}\u{134}-\u{137}\u{139}-\u{13e}\u{141}-\u{148}\u{14a}-\u{14d}\u{150}-\u{17e}\u{192}\u{1a0}-\u{1a1}\u{1af}-\u{1b0}\u{218}-\u{21b}\u{259}\u{2c6}-\u{2c7}\u{2d8}-\u{2dd}\u{374}-\u{375}\u{37e}\u{384}-\u{38a}\u{38c}\u{38e}-\u{3a1}\u{3a3}-\u{3ce}\u{400}-\u{45f}\u{490}-\u{491}\u{4ae}-\u{4af}\u{4ba}-\u{4bb}\u{4e8}-\u{4e9}\u{1e80}-\u{1e85}\u{1e9e}\u{1ea0}-\u{1ef9}\u{2011}\u{2013}-\u{2014}\u{2018}-\u{201a}\u{201c}-\u{2022}\u{2026}\u{2030}\u{2039}-\u{203a}\u{2044}\u{2060}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{20a3}\u{20a9}-\u{20ac}\u{20ae}\u{20b1}\u{20b4}\u{20b9}-\u{20ba}\u{20bd}\u{20bf}\u{2116}\u{2122}\u{2190}-\u{2193}\u{21b5}\u{2202}\u{2205}\u{220f}\u{2211}-\u{2212}\u{2215}\u{221a}\u{221e}\u{222b}\u{2248}\u{2260}\u{2264}-\u{2265}\u{25ca}\u{e001}-\u{e003}\u{e007}-\u{e009}\u{fb01}-\u{fb02}]$/u;
 const JAPANESE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
 let japaneseFont: Uint8Array | undefined;
 
@@ -21,15 +21,23 @@ const fontsFor = async (text: string) =>
     ? [...readingFonts, (japaneseFont ??= await loadJapaneseFont())]
     : readingFonts;
 
-// Japanese keyboards type these two; the font draws their twins.
-const drawable = (text: string) => text.replaceAll('～', '〜').replaceAll('―', '—');
+// Characters the fonts lack but draw as a twin. Japanese keyboards type the first two.
+const TWINS: Record<string, string> = {
+  '～': '〜',
+  '―': '—',
+  '∆': 'Δ',
+  '′': '’',
+  '″': '”',
+  '⇒': '→',
+};
+const drawable = (text: string) => text.replace(/[～―∆′″⇒]/g, (ch) => TWINS[ch]!);
 
-/** The rasterizer silently skips characters it has no shape for, so callers ask first. */
-export async function canDraw(text: string): Promise<boolean> {
-  const rest = Array.from(drawable(text)).filter((ch) => !MANROPE.test(ch));
-  if (!rest.length) return true;
+/** Characters with no shape here. The rasterizer skips them silently, so callers ask first. */
+export async function undrawable(text: string): Promise<string[]> {
+  const rest = Array.from(new Set(drawable(text))).filter((ch) => !MANROPE.test(ch));
+  if (!rest.length) return [];
   const font = (await fontsFor(rest.join('')))[readingFonts.length];
-  return !!font && rest.every((ch) => hasGlyph(font, ch.codePointAt(0)!));
+  return rest.filter((ch) => !font || !hasGlyph(font, ch.codePointAt(0)!));
 }
 
 // Looks a character up in the font's own format 4 table, which covers every one it has.

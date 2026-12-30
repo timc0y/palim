@@ -567,8 +567,8 @@ try:
                     assert not sample_page.evaluate('document.documentElement.scrollWidth > innerWidth')
                 equation = sample_page.locator('#fig-aperture-step')
                 equation.locator('summary').click()
-                expect(equation.locator('.fraction')).to_be_visible()
-                assert equation.locator('.fraction').text_content() == '8 / 1.4142'
+                expect(equation.locator('.formula')).to_be_visible()
+                expect(equation.locator('.formula')).to_contain_text('8 / 1.4142')
                 equation.screenshot(path=str(ARTIFACTS / f'formula-{label}.png'))
                 equation.locator('summary').click()
                 sample_page.screenshot(path=str(ARTIFACTS / f'sample-reader-{label}.png'), full_page=True)

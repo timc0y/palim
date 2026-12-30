@@ -221,3 +221,84 @@ test('a citation stays on the line of the word before it', async () => {
   assert.match(page, /<span class="cited">rise\.<a [^>]*>\[1\]<\/a><a [^>]*>\[2\]<\/a><\/span>/);
   assert.match(page, /Salt &amp; /);
 });
+
+test('a chart holds everything it draws, and a score stays within its maximum', () => {
+  const plot = {
+    id: 'p',
+    kind: 'plot',
+    alt: 'A',
+    caption: 'C',
+    yRange: [0, 50],
+    series: [{ label: 'S', values: [100, 40, 20] }],
+  };
+  assert.match(FigureSchema.safeParse(plot).error!.issues[0]!.message, /run from 20 to 100/);
+  assert.ok(FigureSchema.safeParse({ ...plot, yRange: [0, 100] }).success);
+  const table = (score: object) => ({
+    id: 't',
+    kind: 'table',
+    alt: 'A',
+    caption: 'C',
+    columns: [{ label: 'One' }, { label: 'Two' }],
+    rows: [{ cells: ['Tea', score] }],
+  });
+  assert.equal(FigureSchema.safeParse(table({ score: 8 })).success, false);
+  assert.ok(FigureSchema.safeParse(table({ score: 8, max: 10 })).success);
+});
+
+test('a timeline of years starts near its first year and prints years as years', () => {
+  const figure = FigureSchema.parse({
+    id: 'jobs',
+    kind: 'trace',
+    alt: 'A',
+    caption: 'C',
+    unit: 'year',
+    lanes: [
+      { label: 'First', start: 1990, duration: 5 },
+      { label: 'Second', start: 1995, duration: 20 },
+    ],
+  });
+  assert.ok(figure.kind === 'trace');
+  const svg = renderFigureSvg(figure);
+  assert.match(svg, />1990</);
+  assert.doesNotMatch(svg, />0<|2002\.5/);
+  assert.equal(amount(2015, 'year'), '2015');
+  assert.equal(amount(2015, 'km'), '2,015');
+});
+
+test('a citation in a caption or a footnote counts, and Japanese is measured in words', () => {
+  const body = 'It rose 12% in 1999 and 30% in 2004, by any count. '.repeat(20);
+  const sources = ['one', 'two'].map((id) => ({
+    id,
+    title: id,
+    url: `https://${id}.example/`,
+  }));
+  const notes = editorNotes(
+    BookSchema.parse({
+      title: 'T',
+      chapters: [
+        {
+          title: 'Rise',
+          markdown: `${body}[^n]\n\n![d](figure:bars)`,
+          footnotes: [{ id: 'n', text: 'Counted.[@one]' }],
+        },
+      ],
+      figures: [
+        {
+          id: 'bars',
+          kind: 'bars',
+          alt: 'A',
+          caption: 'C.[@two]',
+          unit: '%',
+          source: 'S',
+          data: [{ label: 'A', value: 1 }],
+        },
+      ],
+      sources,
+    }),
+  );
+  assert.equal(notes.filter((note) => /cited|without saying/.test(note)).length, 0);
+  const japanese = '光は波として進みます。'.repeat(60);
+  const chapters = ['一', '二', '三'].map((title) => ({ title, markdown: japanese }));
+  const read = editorNotes(BookSchema.parse({ title: 'T', language: 'ja', chapters }));
+  assert.equal(read.filter((note) => note.includes('under 150 words')).length, 0);
+});

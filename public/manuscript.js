@@ -1,3 +1,5 @@
+import { printMaths } from './maths.js';
+
 // Reading a pasted manuscript: where its chapters start and whether it fits. No page access.
 
 // These match LIMITS and BookSchema in src/schema.ts.
@@ -173,13 +175,14 @@ function placeNotes(chapters) {
         notes.set(noteId(name), plainHeading(note.replace(/\s+/g, ' ')));
       return text;
     });
-  if (!notes.size || [...notes.values()].some((note) => note.length > 600)) return chapters;
+  if ([...notes.values()].some((note) => note.length > 600)) return chapters;
   const placed = chapters.map(({ title, markdown }) => {
     const used = new Set();
     const text = proseOnly(markdown, (prose) =>
       prose.replace(NOTE, '').replace(/\[\^([^\]\s]+)\]/g, (mark, name) => {
         const id = noteId(name);
-        if (!notes.has(id)) return mark;
+        // A number with no note under it was a link in the chat.
+        if (!notes.has(id)) return /^\d+$/.test(name) ? '' : mark;
         used.add(id);
         return `[^${id}]`;
       }),
@@ -198,10 +201,10 @@ export function bookChapters(markdown, title) {
   let pictures = 0;
   const readable = (text) =>
     proseOnly(text, (prose) =>
-      prose
+      printMaths(prose)
         .replace(PICTURE, () => (pictures++, ''))
         .replace(LINK, (link, words, address) =>
-          /^https:\/\/[^\s@]+(?:\s|$)/i.test(address) ? link : words,
+          /^(?:https?:\/\/[^\s/@]+(?:[/?#]\S*)?|mailto:\S+)(?:\s|$)/i.test(address) ? link : words,
         )
         .replace(CHAT_MARKS, '')
         .replace(/\[@([\w-]+)\]/g, '(@$1)')

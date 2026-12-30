@@ -42,10 +42,6 @@ const leading = (line: number) => Number((line / 18).toFixed(6));
 
 const VALUE_ROWS = `
 .formula { font: normal ${typeStep(1)}em/1.6 serif; font-variant-numeric: tabular-nums; text-align: center; margin: 1em auto; overflow-wrap: anywhere; break-inside: avoid; }
-.fraction { display: inline-block; max-width: 100%; vertical-align: middle; }
-.fraction > span { display: block; padding: .12em .35em; }
-.fraction > span:first-child { border-bottom: .065em solid; }
-.fraction .divide { position: absolute; clip: rect(0,0,0,0); clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; }
 .formula-terms { font-style: normal; margin: .8em 0; padding-inline-start: 1.4em; overflow-wrap: anywhere; }
 .formula-terms li + li { margin-top: .4em; }
 `;

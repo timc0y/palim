@@ -10,6 +10,7 @@ import {
   parseChapters,
 } from '../public/manuscript.js';
 import { buildBook } from '../src/book.js';
+import { printMaths } from '../public/maths.js';
 import { safeFilename } from '../src/mail.js';
 import { BookSchema, LIMITS } from '../src/schema.js';
 
@@ -111,4 +112,21 @@ test('a file is named in words, and a long title ends on one', () => {
   assert.equal(name('🚀'), 'reading.epub');
   assert.equal(name('../../etc'), 'etc.epub');
   assert.match(name('Several ordinary words '.repeat(8)), /(Several|ordinary|words)\.epub$/);
+});
+
+test('maths from a chat prints as maths, and prices stay prices', () => {
+  for (const [written, printed] of [
+    ['$x^2$ and \\(a_1 \\leq b\\)', 'x² and a₁ ≤ b'],
+    ['\\[x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\\]', 'x = (-b ± √(b²-4ac))/(2a)'],
+    ['CO$_2$ and $\\alpha$', 'CO₂ and α'],
+    ['It costs $5 now and $10 later.', 'It costs $5 now and $10 later.'],
+    ['From $5/kg to $10/kg', 'From $5/kg to $10/kg'],
+    ['$x^{ab}$', '$x^{ab}$'],
+  ] as const)
+    assert.equal(printMaths(written), printed);
+  const { chapters } = bookChapters(
+    '`$x^2$` then $x^2$ and [a](https://medium.com/@me/b)[^3]',
+    'T',
+  );
+  assert.equal(chapters[0]!.markdown, '`$x^2$` then x² and [a](https://medium.com/@me/b)');
 });
