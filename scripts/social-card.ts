@@ -15,9 +15,10 @@ const ogCard = await rasterize(
     ${palimMark(62, 58, 1.7, PALIM_MARK_COLOUR)}
     <g fill="${PALIM_PALETTE.ink}" font-weight="600">
       <text x="106" y="88" font-size="33" letter-spacing="-1">Palim</text>
-      <g font-size="132" letter-spacing="-6">
-        <text x="56" y="432">Chat</text>
-        <text x="56" y="566">to book.</text>
+      <g font-size="104" letter-spacing="-4.5">
+        <text x="56" y="346">Send your</text>
+        <text x="56" y="456">chats to</text>
+        <text x="56" y="566">your Kindle.</text>
       </g>
     </g>
     ${cover}

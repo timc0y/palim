@@ -9,7 +9,7 @@ flowchart LR
   A[Agent over MCP] --> W[Worker]
   B[Browser] --> P[Pages front door] --> W
   W --> D[(D1: accounts, files, receipts)]
-  W --> R[(R2: private files)]
+  W --> R[(R2: encrypted files)]
   W --> K[(KV: agent grants)]
   W --> E[Cloudflare Email] --> Z[Amazon] --> Q[Kindle]
 ```
@@ -39,8 +39,8 @@ Japanese titles break between phrases, since they have no spaces. Their font is 
 ## Forwarding a file
 
 `src/archive.ts` reads bounded metadata to recognise the file and never writes to it. The original
-bytes are stored with their SHA-256 hash. Before sending, the hash is checked again and those bytes
-become the attachment.
+bytes are encrypted and stored with their SHA-256 hash. Before sending they are decrypted, the hash
+is checked again and those bytes become the attachment.
 
 A file can also come from an agent's client as an HTTPS address. Those downloads go through
 Cloudflare's public-only network. IP addresses, local names, credentials and redirects are refused.
@@ -51,6 +51,9 @@ Cloudflare's public-only network. IP addresses, local names, credentials and red
   cookie is host-only and lasts seven days. Changes require a request from Palim's own origin.
 - **Agents.** Cloudflare's OAuth provider handles consent, PKCE and tokens. Each tool checks its
   own permission. A personal token is the alternative; only its hash is stored.
+- **Storage.** `src/vault.ts` is the only code that touches R2. It encrypts each object with
+  AES-256-GCM under a key derived from `FILE_KEY` and the object's name, and does the same for the
+  file name kept in D1. A moved, altered or foreign object will not open.
 - **Files.** Every query names the owner. Private links are signed, name one part of one file and
   last 15 minutes.
 

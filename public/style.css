@@ -59,17 +59,12 @@ h3 {
 .policy-nav a:focus-visible {
   outline-offset: -2px;
 }
-.prose:has(#protection:target) [href='#protection'],
-.prose:has(#retention:target) [href='#retention'],
-.prose:has(:is(#file-limits, #file-upload-limit):target) [href='#file-limits'],
-.prose:has(#processing:target) [href='#processing'],
-.prose:has(#account:target) [href='#account'],
-.prose:has(#agent-access:target) [href='#agent-access'],
-.prose:has(#forwarded:target) [href='#forwarded'],
-.prose:has(#amazon:target) [href='#amazon'],
-.prose:has(#rights:target) [href='#rights'],
-.prose:has(#terms:target) [href='#terms'],
-.prose:has(#operator:target) [href='#operator'] {
+.prose:has(#protection:target) .policy-nav [href='#protection'],
+.prose:has(#amazon:target) .policy-nav [href='#amazon'],
+.prose:has(:is(#account, #agent-access):target) .policy-nav [href='#account'],
+.prose:has(:is(#file-limits, #file-upload-limit):target) .policy-nav [href='#file-limits'],
+.prose:has(#terms:target) .policy-nav [href='#terms'],
+.prose:has(#rights:target) .policy-nav [href='#rights'] {
   background: var(--selected);
   font-weight: 600;
 }
@@ -79,24 +74,6 @@ h3 {
 }
 .policy-body h2:first-child {
   margin-top: var(--space-3);
-}
-.policy-end {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-top: 2.5rem;
-}
-.policy-end a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  gap: 0.5rem;
-  font: 500 0.9rem/1.4 var(--ui);
-  text-decoration: none;
-}
-.policy-end span {
-  font-size: 1.25rem;
 }
 #file-upload-limit:target {
   background: var(--subtle);
@@ -345,15 +322,6 @@ form.consent-actions button {
     grid-column: 1;
   }
 }
-.in-short {
-  margin-bottom: 3rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-radius: 0;
-  background: var(--stage);
-}
-.prose .in-short h2 {
-  margin: 0 0 0.75rem;
-}
 .prose :is(ul, ol) {
   margin: 0;
   padding-inline-start: 1.25rem;
@@ -405,7 +373,6 @@ form.consent-actions button {
   }
   .nav,
   .policy-nav,
-  .policy-end,
   .skip-link {
     display: none;
   }
@@ -550,6 +517,7 @@ form.consent-actions button {
   }
 }
 
-.policy-limits + p {
+.policy-limits + p,
+.policy-body > p + .policy-limits {
   margin-top: 1.5rem;
 }

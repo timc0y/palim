@@ -239,9 +239,9 @@ select {
 .top-nav a,
 .nav-privacy,
 .privacy-link,
+.help-link,
 .quiet-link,
 .policy-nav a,
-.policy-end a,
 .connect__guide,
 .connection-links a,
 .footer-links a,
@@ -252,7 +252,6 @@ select {
 #load-example,
 .shelf-item h2 button,
 .connect__body summary,
-.setup-help summary,
 #address-setup > summary,
 .token-disclosure > summary {
   --hang: 0.625rem;
@@ -269,9 +268,9 @@ select {
     .top-nav a,
     .nav-privacy,
     .privacy-link,
+    .help-link,
     .quiet-link,
     .policy-nav a,
-    .policy-end a,
     .connect__guide,
     .connection-links a,
     .footer-links a,
@@ -282,7 +281,6 @@ select {
     #load-example,
     .shelf-item h2 button,
     .connect__body summary,
-    .setup-help summary,
     #address-setup > summary,
     .token-disclosure > summary
   ):not(:disabled):hover {
@@ -297,7 +295,6 @@ select {
 #load-example,
 .shelf-item h2 button,
 .connect__body summary,
-.setup-help summary,
 #address-setup > summary,
 .token-disclosure > summary {
   margin-inline: calc(-1 * var(--hang));
@@ -306,8 +303,7 @@ select {
 .connect__links,
 p.connection-links.connection-links,
 .footer-links,
-.login-links,
-.policy-end {
+.login-links {
   margin-inline: -0.625rem;
 }
 

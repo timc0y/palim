@@ -69,7 +69,8 @@ export async function prepareEmail(input: {
   return {
     from: { email: input.from, name: 'Palim' },
     to: input.to,
-    subject: filename.replace(/\.(epub|pdf)$/, ''),
+    // Email logs keep subjects, so the title travels only in the attachment.
+    subject: 'Your reading from Palim',
     text: 'Your requested reading is attached. Palim preserves this file’s original bytes. Amazon controls conversion and library import.',
     attachments: [
       // The binding accepts binary content. A Base64 string can become literal

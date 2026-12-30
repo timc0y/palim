@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { Env } from '../src/types.js';
 import type { EmailPayload } from '../src/mail.js';
 import { Palim } from '../src/service.js';
+import { Vault } from '../src/vault.js';
 import { Store } from '../src/store.js';
 import { authRoute } from '../src/auth.js';
 
@@ -105,6 +106,7 @@ export async function fixture() {
     ORIGIN: 'https://palim.example',
     SENDER: 'reading@palim.example',
     SIGNING_SECRET: 'synthetic-test-signing-key-not-a-real-credential-2026',
+    FILE_KEY: 'synthetic-test-file-key-not-a-real-credential-2026',
     AUTH_SECRET: 'synthetic-test-auth-key-not-a-real-credential-2026',
     EMAIL: {
       async send(payload: EmailPayload) {
@@ -136,6 +138,7 @@ export async function fixture() {
     store,
     clock,
     objects,
+    vault: new Vault(env.BOOKS, env.FILE_KEY),
     sent,
     setTime(n: number) {
       time = n;

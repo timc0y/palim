@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Chat to book. Turn a conversation or your own writing into an illustrated EPUB and send it to your Kindle.",
+  "description": "Send your chats to your Kindle, as short illustrated books.",
   "homepage": "https://palim.pages.dev",
   "repository": {
     "type": "git",

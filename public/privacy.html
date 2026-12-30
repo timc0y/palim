@@ -6,7 +6,7 @@
     <title>Privacy and terms · Palim</title>
     <meta
       name="description"
-      content="How long Palim keeps files and receipts, how private links work, and the limits on uploads and Kindle email."
+      content="Palim encrypts your files, deletes them after 24 hours and has no trackers. How it works, the limits and the terms."
     />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -32,119 +32,81 @@
     <main id="main-content" class="prose" tabindex="-1">
       <h1 id="policy-title" tabindex="-1">Privacy &amp; terms</h1>
       <nav aria-label="On this page" class="policy-nav">
-        <a href="#protection">Protection</a><a href="#retention">File expiry</a
-        ><a href="#file-limits">Limits</a><a href="#processing">Data processing</a
-        ><a href="#account">Account</a><a href="#agent-access">Agent access</a
-        ><a href="#forwarded">Forwarded files</a><a href="#amazon">Amazon &amp; Kindle</a
-        ><a href="#rights">Your rights</a><a href="#terms">Terms</a
-        ><a href="#operator">For operators</a>
+        <a href="#protection">Your files</a><a href="#amazon">Sending</a
+        ><a href="#account">Your account</a><a href="#file-limits">Limits</a
+        ><a href="#terms">Terms</a><a href="#rights">Contact</a>
       </nav>
       <div class="policy-body">
-        <section class="in-short" aria-labelledby="in-short">
-          <h2 id="in-short">In short</h2>
-          <ul>
-            <li>Your files expire after 24 hours.</li>
-            <li>No AI model runs inside Palim.</li>
-            <li>Palim never asks for your Amazon password and can’t see your Kindle library.</li>
-            <li>You can delete your account in Settings at any time.</li>
-          </ul>
-        </section>
-        <h2 id="protection" tabindex="-1">How your files are protected</h2>
+        <h2 id="protection" tabindex="-1">Your files</h2>
         <p>
-          Palim’s code is public, so you can check these claims. Each one links to the code or test
-          behind it.
+          Every file is encrypted before it’s stored, and so is its name. In storage it can’t be
+          read by anyone, including the people who run Palim. Palim opens a file only to do what you
+          or your agent ask, such as showing, downloading or sending it.
+        </p>
+        <p>
+          To lay out a book, Palim has to read your words for a moment, so this isn’t end-to-end
+          encryption. No AI model runs here. The code is public:
+          <a href="https://github.com/timc0y/palim/blob/main/src/vault.ts">see the encryption</a>
+          and <a href="https://github.com/timc0y/palim/blob/main/test/vault.test.ts">the tests</a>.
         </p>
         <dl class="policy-limits">
           <div>
-            <dt>Storage</dt>
-            <dd class="value">Private</dd>
-            <dd>
-              Files sit in storage with no public address. Palim checks a signed link before it
-              hands one over.
-              <a href="https://github.com/timc0y/palim/blob/main/src/service.ts"
-                >See the download check</a
-              >.
-            </dd>
-          </div>
-          <div>
-            <dt>Links</dt>
-            <dd class="value">15 minutes</dd>
-            <dd>
-              A private link works for 15 minutes at most, for one file. Anyone you give it to can
-              use it in that time.
-              <a href="https://github.com/timc0y/palim/blob/main/src/service.ts"
-                >See how links are signed</a
-              >.
-            </dd>
-          </div>
-          <div>
-            <dt>Other accounts</dt>
-            <dd class="value">No access</dd>
-            <dd>
-              Tests try to open, send and read another account’s files and receipts, and must fail.
-              <a href="https://github.com/timc0y/palim/blob/main/test/service.test.ts"
-                >See the tests</a
-              >.
-            </dd>
-          </div>
-          <div>
-            <dt>Trackers</dt>
-            <dd class="value">None</dd>
-            <dd>
-              No ads, analytics or outside scripts. The browser is told to refuse them.
-              <a href="https://github.com/timc0y/palim/blob/main/src/http.ts">See the rule</a>.
-            </dd>
-          </div>
-          <div>
-            <dt>Sign-in</dt>
-            <dd class="value">No password</dd>
-            <dd>
-              You sign in with an emailed code that lasts five minutes and is stored encrypted.
-              <a href="https://github.com/timc0y/palim/blob/main/src/login.ts"
-                >See the sign-in settings</a
-              >.
-            </dd>
-          </div>
-        </dl>
-        <p>
-          <strong>Who could see a file.</strong> Tim Coy runs palim.pages.dev and could technically
-          open a stored file. Cloudflare stores and processes files. When you send a book, Amazon
-          receives it. Files are not end-to-end encrypted, so don’t upload sensitive or confidential
-          records.
-        </p>
-        <p>
-          Automated tests and security scans run on every change. If you find a problem,
-          <a href="https://github.com/timc0y/palim/security/advisories/new">report it privately</a>.
-        </p>
-        <h2 id="retention" tabindex="-1">How long things last</h2>
-        <dl class="policy-limits">
-          <div>
-            <dt>Files and previews</dt>
+            <dt>Files, drafts and previews</dt>
             <dd class="value">24 hours</dd>
             <dd>
-              Uploaded files, generated books, source manuscripts and previews become inaccessible
-              at expiry. Scheduled cleanup removes the stored bytes. To delete a file sooner,
-              <a href="/app#files-panel">open your Shelf</a> and choose Delete.
+              Then they’re deleted. You can delete one sooner from your
+              <a href="/app#files-panel">Shelf</a>.
             </dd>
           </div>
           <div>
-            <dt>Private download links</dt>
+            <dt>Private links</dt>
             <dd class="value">15 minutes</dd>
-            <dd>
-              Anyone with the link can download the file until the link or file expires. Until the
-              file expires, you can get a fresh link from your <a href="/app#files-panel">Shelf</a>.
-            </dd>
+            <dd>Anyone you give a link to can use it until then.</dd>
           </div>
           <div>
-            <dt>Delivery receipts</dt>
+            <dt>Sending receipts</dt>
             <dd class="value">35 days</dd>
-            <dd>
-              Palim then removes receipts during scheduled cleanup. Deleting your account removes
-              them sooner.
-            </dd>
+            <dd>A receipt never holds the title or the text.</dd>
+          </div>
+          <div>
+            <dt>Ads and trackers</dt>
+            <dd class="value">None</dd>
           </div>
         </dl>
-        <h2 id="file-limits" tabindex="-1">File and account limits</h2>
+        <h2 id="amazon" tabindex="-1">Sending to Kindle</h2>
+        <p>
+          A book goes only to a Kindle address you’ve saved, and only when you or your agent ask.
+          Cloudflare carries the email and Amazon receives the book, so their own privacy policies
+          apply from there.
+        </p>
+        <p>
+          Before your first send, approve your
+          <a href="/app#sender-address">personal sender address</a> in Amazon. A file you forward is
+          attached exactly as you uploaded it. Amazon may convert it, and decides whether to accept
+          it, so we can’t promise that every book arrives or looks the same on every device.
+        </p>
+        <p>Palim never asks for your Amazon password and can’t see your Kindle library.</p>
+        <h2 id="account" tabindex="-1">Your account</h2>
+        <p>
+          Palim keeps your email address, your saved Kindle addresses and your settings until you
+          delete your account. There’s no password. You sign in with an emailed code that lasts five
+          minutes.
+        </p>
+        <p>
+          To delete everything at once, open <a href="/app#studio-settings">Settings</a> and choose
+          <strong>Delete account</strong>. Emails already sent stay with Cloudflare and Amazon.
+        </p>
+        <p id="agent-access" tabindex="-1">
+          An agent you connect can do only what you approve, until you disconnect it under
+          <a href="/app#oauth-grants">Connected applications</a>. A personal token lasts until you
+          revoke it, and Palim stores only its fingerprint.
+        </p>
+        <p>
+          To keep the service safe, a sign-in session records your IP address and browser for up to
+          seven days. Sending counts last 35 days, other usage counts two days, and server logs up
+          to seven. Palim’s logs never hold your writing or addresses.
+        </p>
+        <h2 id="file-limits" tabindex="-1">Limits</h2>
         <dl class="policy-limits">
           <div id="file-upload-limit" tabindex="-1">
             <dt>Each EPUB or PDF you upload</dt>
@@ -153,18 +115,13 @@
           <div>
             <dt>Each file you email</dt>
             <dd class="value">About 18.2 MiB</dd>
-            <dd>
-              Forward checks the size when you choose a file. The encoded email, including the
-              attachment, must fit within 25 MiB.
-            </dd>
           </div>
           <div>
             <dt>Each book Palim makes</dt>
             <dd class="value">10 MiB</dd>
-            <dd>Limits also apply to manuscript length, figure complexity and image dimensions.</dd>
           </div>
           <div>
-            <dt>Book creation attempts</dt>
+            <dt>New books</dt>
             <dd class="value">2 a day</dd>
           </div>
           <div>
@@ -178,171 +135,47 @@
           <div>
             <dt>Sends to Kindle</dt>
             <dd class="value">3 a day</dd>
-            <dd>
-              These are the defaults for each account and reset at midnight UTC. Shared limits also
-              apply across accounts. Sign-in codes have a smaller allowance and count towards the
-              shared email limit.
-            </dd>
           </div>
           <div>
             <dt>Saved Kindle addresses</dt>
             <dd class="value">5</dd>
-            <dd>Removing an address leaves previously submitted emails with the provider.</dd>
           </div>
         </dl>
-        <h2 id="processing" tabindex="-1">What Palim processes</h2>
         <p>
-          Your inbox email identifies your Palim account. Better Auth manages short-lived email
-          codes and browser sessions using this deployment’s private database. Palim does not
-          request repository access. Your agent selects the manuscript or file it sends to the
-          service. The hosted Worker and private storage process those bytes. There is no authoring
-          model running inside Palim.
-        </p>
-        <p>
-          When you request delivery, Cloudflare Email receives the document and sends it to your
-          registered Amazon document address. Amazon controls conversion, archiving and Kindle
-          library access. Your agent platform and both providers have their own data practices.
-        </p>
-        <h2 id="account" tabindex="-1">Account data and deletion</h2>
-        <p>
-          To delete your account, open <a href="/app#studio-settings">Settings</a> and choose
-          <strong>Delete account</strong> under <strong>Account</strong>. You can also ask the
-          operator to remove your account. Your account settings stay saved until deletion.
-        </p>
-        <p>
-          Deleting your account immediately removes its records, active browser sessions, stored
-          files and previews, saved Kindle addresses, personal MCP token and connected OAuth agent
-          grants. Provider logs and books already emailed to Amazon follow those providers’
-          policies.
-        </p>
-        <p>
-          Browser sessions last seven days. Sign-in codes expire after five minutes and allow three
-          attempts. Codes are encrypted in the database; expired codes and sessions are removed by
-          scheduled cleanup. Session records include the connecting IP address and browser user
-          agent. Short-lived authentication rate counters are removed after an hour of inactivity.
-        </p>
-        <p>
-          Palim keeps separate mail-attempt counters for 35 days to enforce sending limits,
-          including keyed identifiers for recipients and a network identifier that changes daily.
-          Creation and upload counters last two days. Worker logs can last up to seven days.
-          Provider backups and email records have separate retention periods. Application logs
-          exclude manuscripts, raw destinations and provider error text.
-        </p>
-        <h2 id="agent-access" tabindex="-1">Agent access</h2>
-        <dl class="policy-limits">
-          <div>
-            <dt>Connected applications</dt>
-            <dd class="value">Until disconnected</dd>
-            <dd>
-              Review the permissions the app requests before you connect it. You can disconnect it
-              at any time under
-              <a href="/app#oauth-grants">Connected applications</a> in Settings.
-            </dd>
-          </div>
-          <div>
-            <dt>Personal MCP token</dt>
-            <dd class="value">Until revoked</dd>
-            <dd>
-              You can also replace it. This optional token grants read, create and send access.
-              Palim stores only its SHA-256 digest.
-            </dd>
-          </div>
-        </dl>
-        <h2 id="forwarded" tabindex="-1">Forwarded files</h2>
-        <p>
-          The forwarding path reads bounded metadata but does not rewrite, repair, recompress or
-          watermark your EPUB or PDF. A hash verifies the submitted attachment. Amazon may convert
-          the file it imports; Palim does not control that representation.
-        </p>
-        <p>
-          Approve your <a href="/app#sender-address">personal sender address</a> in Amazon before
-          your first send. Palim does not require a Kindle verification code. Amazon may apply its
-          own checks.
-        </p>
-        <p>
-          An accepted email submission is not confirmed Kindle delivery. A timeout is not permission
-          to send another copy. The service cannot read your Amazon library, replace old books or
-          migrate annotations.
-        </p>
-        <h2 id="amazon" tabindex="-1">Amazon and Kindle</h2>
-        <p>
-          Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
-          Palim uses those names only to say what it works with. Palim is not made, endorsed or
-          sponsored by Amazon, and has no partnership with it.
-        </p>
-        <p>
-          To send a book you need your own Amazon account and a Send to Kindle address. Amazon’s
-          terms apply to that account and to everything you send to it. Only send files you have the
-          right to use.
-        </p>
-        <p>
-          Amazon decides whether to accept, convert, store or remove a document, and can change how
-          Send to Kindle works at any time. We can’t promise that a book will arrive or look the
-          same on every device. For help with your Kindle or Amazon account, contact Amazon.
-        </p>
-        <h2 id="rights" tabindex="-1">Your rights and contact</h2>
-        <p>
-          Tim Coy is responsible for personal data on palim.pages.dev. For help, privacy requests,
-          complaints, copyright concerns or abuse reports, use the LinkedIn link on
-          <a href="https://timcoy.uk">Tim’s website</a> to request a private conversation. Mention
-          Palim. Never post codes, private links, addresses or documents publicly.
-        </p>
-        <p>
-          We use your email, session cookie, files and settings to provide the service you request
-          under the terms. Without an email we cannot open an account. You only need a Kindle
-          address to send a book. We use connection details, security logs and usage counters for
-          our legitimate interests in preventing abuse and keeping the service available. You can
-          object to that use.
-        </p>
-        <p>
-          Cloudflare provides hosting, storage and email. Processing may take place outside the UK.
-          Cloudflare describes its transfer safeguards, including standard contractual clauses and
-          the UK Addendum, in its
-          <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing terms</a>.
-          Contact Tim for details of the safeguards that apply. Connected apps and Amazon process
-          the data you choose to share under their own policies.
-        </p>
-        <p>
-          You can request access, correction, deletion, restriction or a portable copy of your data.
-          We may need to confirm your identity. You can complain to Tim and to the
-          <a href="https://ico.org.uk/make-a-complaint/">UK Information Commissioner’s Office</a>.
+          Daily limits reset at midnight UTC. Everyone also shares an overall limit, shown on
+          <a href="/status">Status</a>.
         </p>
         <h2 id="terms" tabindex="-1">Terms</h2>
         <p>
-          Only use Palim for files you have permission to process and send. You keep your rights and
-          give Palim permission to store, format and transmit your work as requested. Use only your
-          own accounts and destinations. Do not upload sensitive or confidential records, send
-          unwanted mail, bypass limits or interfere with other readers.
+          Your work stays yours. You give Palim permission to store, format and send it when you
+          ask. Only use files you have the right to use, and only your own accounts and Kindles.
+          Don’t send unwanted mail, bypass limits or upload confidential records.
         </p>
         <p>
-          Keep a separate copy of your work. We may change limits, interrupt service or suspend
-          access for abuse. Delivery times and Amazon acceptance are outside our control. You can
-          stop using Palim and delete your account in Settings. Your statutory rights are
-          unaffected.
+          Keep your own copy of anything you care about. We may change limits, pause the service or
+          suspend an account that abuses it. Amazon’s terms apply to your Amazon account. Your
+          statutory rights aren’t affected.
         </p>
-        <h2 id="operator" tabindex="-1">Operator responsibilities</h2>
+        <h2 id="rights" tabindex="-1">Contact and your rights</h2>
         <p>
-          Palim is independent open-source software by Tim Coy. Each self-hosted instance has its
-          own operator and Cloudflare account.
-        </p>
-        <p>
-          Follow the
-          <a href="https://github.com/timc0y/palim/blob/main/docs/deployment.md"
-            >deployment guide</a
-          >
-          before opening a hosted instance to other people. Configure provider retention and disable
-          Cloudflare email-preview storage, verify account limits and run the deployment and device
-          checks. Keep private buckets private, and do not put credentials into the repository.
+          For help, privacy requests, copyright or abuse,
+          <a href="https://timcoy.uk">get in touch with Tim Coy</a>, who is responsible for personal
+          data on palim.pages.dev. Never post codes, private links or documents publicly. For a
+          security problem,
+          <a href="https://github.com/timc0y/palim/security/advisories/new">report it privately</a>.
         </p>
         <p>
-          To report a security issue, follow the
-          <a href="https://github.com/timc0y/palim/blob/main/SECURITY.md"
-            >private reporting instructions</a
-          >. Use this service only for material you are entitled to send.
+          You can ask for a copy of your data, or ask us to correct, delete, restrict or move it,
+          and you can object to how it’s used. We may need to confirm who you are. You can also
+          complain to the
+          <a href="https://ico.org.uk/make-a-complaint/">UK Information Commissioner’s Office</a>.
         </p>
-        <footer class="policy-end">
-          <a href="#policy-title">Back to top <span aria-hidden="true">↑</span></a>
-        </footer>
+        <p>
+          We use your email, files and settings to provide the service you asked for under these
+          terms. We use connection details and usage counts for our legitimate interest in
+          preventing abuse. Cloudflare hosts Palim and may process data outside the UK under its
+          <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing terms</a>.
+        </p>
       </div>
     </main>
     <footer class="site-footer">
@@ -353,7 +186,7 @@
       </nav>
       <p class="legal">
         Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
-        Palim is independent open-source software. It is not made, endorsed or sponsored by Amazon.
+        Palim is independent and not endorsed by Amazon.
       </p>
     </footer>
   </body>

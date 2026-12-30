@@ -75,7 +75,7 @@ test('MCP imports an owned image and creates an EPUB with repeated captions', as
     const result = await alice.client.callTool({ name: 'create_book', arguments: manuscript });
     assert.notEqual(result.isError, true);
     const bookId = output(result).artifactId;
-    const epub = f.objects.get(`alice/${bookId}`)!;
+    const epub = (await f.vault.get(`alice/${bookId}`))!;
     const zip = await JSZip.loadAsync(epub);
     const chapter = await zip.file('EPUB/chapter-1.xhtml')!.async('text');
     assert.equal((chapter.match(/<figure\b/g) ?? []).length, 2);
@@ -216,7 +216,7 @@ test('get_artifact refreshes expired links for the same bytes without rendering,
     const sha = original.sha256;
     const expiresAt = original.expiresAt;
     const operationsBefore = f.sql.prepare('SELECT count(*) n FROM operations').get()!.n;
-    const storedBytes = f.objects.get(`alice/${artifactId}`)!;
+    const storedBytes = (await f.vault.get(`alice/${artifactId}`))!;
 
     now += 901;
     f.setTime(now);

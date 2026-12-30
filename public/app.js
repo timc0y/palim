@@ -1278,15 +1278,11 @@ function showAccount(account) {
     $('limit-uploads').textContent = limits.uploads;
     $('limit-sends').textContent = limits.sends;
     const retention = `${limits.retentionHours} hours`;
-    $('limit-retention').textContent = retention;
     $('empty-shelf-help').textContent = `Files expire ${retention} after creation or upload.`;
   }
   $('email-limit-note').textContent = limits?.emailUploadBytes
     ? `Too large to email (limit about ${fileSize(limits.emailUploadBytes)}).`
     : 'This file is too large to email.';
-  $('email-size-limit').textContent = limits?.emailUploadBytes
-    ? `The email file limit is about ${fileSize(limits.emailUploadBytes)}.`
-    : 'Email size depends on encoding.';
   showReaders(account.destinations);
   showShelf(account.artifacts);
   const url = new URL(location.href);
@@ -1422,7 +1418,7 @@ const studioViews = new Map([
     '#create-panel',
     {
       title: 'Create a book',
-      signIn: 'Sign in to turn your manuscript into an EPUB.',
+      signIn: 'Sign in to make your book.',
       subtitle: '',
     },
   ],
@@ -1430,8 +1426,8 @@ const studioViews = new Map([
     '#upload-panel',
     {
       title: 'Forward a file',
-      signIn: 'Sign in to upload your EPUB or PDF.',
-      subtitle: 'Palim sends your file unchanged, when you say so.',
+      signIn: 'Sign in to send your file.',
+      subtitle: 'Send an EPUB or PDF to your Kindle, unchanged.',
     },
   ],
   ['#files-panel', { title: 'Shelf', subtitle: '', signIn: 'Sign in to see your files.' }],

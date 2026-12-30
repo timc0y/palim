@@ -25,7 +25,7 @@ export function privatePage(title: string, body: string, style: '' | 'file-recov
     <h1>${heading}</h1>
     ${body}
   </main>
-  <footer class="site-footer"><p class="legal">Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates. Palim is independent open-source software. It is not made, endorsed or sponsored by Amazon.</p></footer>
+  <footer class="site-footer"><p class="legal">Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates. Palim is independent and not endorsed by Amazon.</p></footer>
 </body>
 </html>`;
 }

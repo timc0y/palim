@@ -1,7 +1,7 @@
 # Palim
 
-**Chat to book.** Palim turns a conversation, or your own writing, into an illustrated EPUB and
-sends it to your Kindle.
+**Send your chats to your Kindle.** Palim turns a long chat, your notes or a draft into a short
+illustrated book you can read away from your phone.
 
 [**palim.pages.dev**](https://palim.pages.dev) · [Download a sample book](https://palim.pages.dev/sample.epub) · [Connect an agent](#connect-an-agent) · [Host your own](docs/deployment.md)
 
@@ -21,7 +21,8 @@ artwork is made of nothing else. The same title always gives the same drawing.
   file you uploaded, checked by hash.
 - **Works from your agent.** One MCP server gives ChatGPT, Codex, Claude or any other client the
   same tools as the website.
-- **Keeps little.** Files are deleted after 24 hours. No trackers, no AI model, no passwords.
+- **Keeps little.** Files are encrypted before they are stored and deleted after 24 hours. No
+  trackers, no AI model, no passwords.
   [How files are protected](https://palim.pages.dev/privacy#protection).
 
 ![A finished book in Palim Studio](docs/images/studio.png)
@@ -75,6 +76,7 @@ modules with no framework and no bundler.
 | [`public/cover-art.js`](public/cover-art.js)                            | The dot drawings, shared by the server and the live cover |
 | [`src/book.ts`](src/book.ts), [`src/figures.ts`](src/figures.ts)        | EPUB, charts, diagrams and covers                         |
 | [`src/service.ts`](src/service.ts), [`src/store.ts`](src/store.ts)      | Files, ownership, limits and sending                      |
+| [`src/vault.ts`](src/vault.ts)                                          | Encryption of every stored file and its name              |
 | [`src/mcp.ts`](src/mcp.ts), [`src/guide.ts`](src/guide.ts)              | Agent tools and the guide they read                       |
 | [`src/auth.ts`](src/auth.ts), [`src/login.ts`](src/login.ts)            | Email-code sign-in and agent consent                      |
 | [`public/`](public)                                                     | Homepage and Studio                                       |

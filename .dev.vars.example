@@ -5,3 +5,4 @@ SENDER=reading@palim.invalid
 # Replace with distinct 32+ character random strings (e.g. `openssl rand -hex 32`).
 AUTH_SECRET=replace-with-local-random-auth-secret-at-least-32-chars
 SIGNING_SECRET=replace-with-local-random-signing-secret-at-least-32-chars
+FILE_KEY=replace-with-local-random-file-key-of-at-least-32-chars

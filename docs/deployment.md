@@ -33,16 +33,22 @@ Leave `global_fetch_strictly_public` on. It stops file imports from reaching pri
 
 In [`pages/wrangler.jsonc`](../pages/wrangler.jsonc) set your Pages project name.
 
-Then add two different random secrets of at least 32 bytes:
+Then add three different random secrets of at least 32 bytes:
 
 ```sh
 npx wrangler secret put AUTH_SECRET       # sessions and sign-in codes
 npx wrangler secret put SIGNING_SECRET    # private download links
+openssl rand -hex 32 | npx wrangler secret put FILE_KEY    # encrypts stored files
 ```
 
 Changing `AUTH_SECRET` later signs everyone out. Changing `SIGNING_SECRET` ends current links.
+Changing `FILE_KEY` makes stored files unreadable, so do it only when none are waiting.
 
-In the Cloudflare dashboard, turn off stored email previews so private books are not kept there.
+The command for `FILE_KEY` never shows it. Cloudflare will not show it again either, so nobody has a
+copy. Don't keep one: files last a day, and a lost key costs nothing more than that.
+
+In your sending domain's settings, turn off **Email preview**. Cloudflare turns it on for new domains
+and would otherwise keep a readable copy of every sent book for about a week.
 
 ## 3. Deploy
 

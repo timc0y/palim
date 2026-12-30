@@ -118,26 +118,12 @@ select,
   text-decoration-thickness: 2px;
   text-underline-offset: 0.5rem;
 }
-.studio-screen .nav .privacy-link {
-  order: 2;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  margin-inline: auto -0.625rem;
-  border-radius: var(--action-radius);
-  color: var(--muted);
-  font: 400 0.875rem/1 var(--ui);
-}
 
 @container studio-header (min-width: 42rem) {
   .reader-tabs {
     order: 2;
     flex: 0 1 auto;
-    margin-inline: auto 0;
-  }
-  .studio-screen .nav .privacy-link {
-    order: 3;
-    margin-inline-start: 0.5rem;
+    margin-inline: auto -0.875rem;
   }
 }
 #delete-account {
@@ -1727,8 +1713,7 @@ input[type='file'] {
 }
 
 #account-name,
-#allowance,
-#email-limit {
+#allowance {
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -2156,11 +2141,7 @@ input[type='file'] {
   }
 }
 
-.setup-help {
-  line-height: 1.6;
-  font-size: var(--type-small);
-}
-:is(.setup-help, #address-setup) > summary {
+#address-setup > summary {
   cursor: pointer;
   display: flex;
   gap: 0.75rem;
@@ -2169,10 +2150,10 @@ input[type='file'] {
   list-style: none;
   font-weight: 600;
 }
-:is(.setup-help, #address-setup) > summary::-webkit-details-marker {
+#address-setup > summary::-webkit-details-marker {
   display: none;
 }
-:is(.setup-help, #address-setup) > summary::after {
+#address-setup > summary::after {
   content: '';
   width: 0.48rem;
   height: 0.48rem;
@@ -2184,27 +2165,9 @@ input[type='file'] {
   margin-inline-end: 0.25rem;
   flex: none;
 }
-[open]:is(.setup-help, #address-setup) > summary::after {
+#address-setup[open] > summary::after {
   rotate: 225deg;
   margin-block-end: -0.25rem;
-}
-.setup-help ol {
-  padding-inline-start: 1.4em;
-  margin: 0.5rem 0 0;
-}
-.setup-help li + li {
-  margin-top: 0.625rem;
-}
-.setup-help li::marker {
-  color: var(--ink);
-  font-weight: 600;
-}
-.setup-help a {
-  display: inline-flex;
-  min-height: var(--target);
-  align-items: center;
-  color: var(--ink);
-  text-underline-offset: var(--link-offset);
 }
 #writing-view #load-example {
   display: none;
@@ -2228,7 +2191,7 @@ input[type='file'] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.setup-help, #address-setup) > summary::after {
+  #address-setup > summary::after {
     transition: rotate var(--settle) var(--ease-out);
   }
   #draft-cover,
@@ -2241,36 +2204,43 @@ input[type='file'] {
 .workspace > * {
   flex: none;
 }
+.workspace > .legal > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  margin-inline-start: -0.625rem;
+  color: var(--ink-soft);
+}
+.workspace > .legal > span {
+  margin-inline-start: auto;
+}
 .workspace > .legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
   max-width: none;
   margin-top: auto;
   padding-top: 1.25rem;
   border-top: var(--rule);
 }
 
-.reader-panel > .setup-help,
 .reader-panel > #address-setup,
 .connect-panel > .token-disclosure {
   margin-block: 0;
   padding-block: 0.375rem;
   border-top: var(--rule);
 }
-.reader-panel > .setup-help {
-  margin-top: 1rem;
-}
 .reader-panel > #reader-list:not(:empty) {
-  margin: 0;
+  margin: 1rem 0 0;
   border-top: var(--rule);
 }
 .reader-panel > #reader-list:empty + #address-setup {
+  margin-top: 1rem;
   padding-top: 1.25rem;
 }
 .connect-panel > .token-disclosure {
   margin-top: 0.75rem;
-}
-
-#email-limit {
-  margin-top: 0.5rem;
 }
 
 /* Room above the note, which otherwise rests at the foot of the screen. */

@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Palim — Chat to book.</title>
+    <title>Palim — Send your chats to your Kindle.</title>
     <meta
       name="description"
-      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+      content="Turn a long chat, your notes or a draft into a short illustrated book. Send it to your Kindle or download the EPUB. Free and open source."
     />
     <link rel="canonical" href="https://palim.pages.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Palim" />
-    <meta property="og:title" content="Palim — Chat to book." />
+    <meta property="og:title" content="Palim — Send your chats to your Kindle." />
     <meta
       property="og:description"
-      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+      content="Turn a long chat, your notes or a draft into a short illustrated book. Send it to your Kindle or download the EPUB. Free and open source."
     />
     <meta property="og:url" content="https://palim.pages.dev/" />
     <meta property="og:image" content="https://palim.pages.dev/og.png" />
@@ -22,17 +22,17 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Palim — Chat to book. The black cover of One stop of light."
+      content="Palim — Send your chats to your Kindle. The black cover of One stop of light."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Palim — Chat to book." />
+    <meta name="twitter:title" content="Palim — Send your chats to your Kindle." />
     <meta
       name="twitter:description"
-      content="Turn a chat or your own writing into an illustrated EPUB. Read it here, download it or send it to Kindle. Palim is free and open source."
+      content="Turn a long chat, your notes or a draft into a short illustrated book. Send it to your Kindle or download the EPUB. Free and open source."
     />
     <meta
       name="twitter:image:alt"
-      content="Palim — Chat to book. The black cover of One stop of light."
+      content="Palim — Send your chats to your Kindle. The black cover of One stop of light."
     />
     <meta name="twitter:image" content="https://palim.pages.dev/og.png" />
     <meta name="theme-color" content="#ffffff" />
@@ -59,17 +59,16 @@
         >
         <nav class="top-nav" aria-label="Primary">
           <a href="/app#create-panel">Studio</a>
-          <a href="https://github.com/timc0y/palim" rel="noreferrer">GitHub</a>
         </nav>
       </header>
 
       <main id="page" class="home" tabindex="-1">
         <section class="hero" aria-labelledby="publishing-desk">
           <div class="hero-copy">
-            <h1 id="publishing-desk" tabindex="-1">Chat to book.</h1>
+            <h1 id="publishing-desk" tabindex="-1">Send your chats to your Kindle.</h1>
             <p>
-              Turn a chat, or your own writing, into an illustrated book for your Kindle. Every
-              title draws its own cover.
+              Ask your agent, or paste the text. Palim turns it into a short illustrated book you
+              can read away from your phone.
             </p>
             <div class="try" id="covers-try">
               <label for="try-title">Give it a title</label>
@@ -110,7 +109,7 @@
 
         <section class="sample" id="sample" tabindex="-1" aria-labelledby="sample-title">
           <div class="sample-ask" data-copy-group>
-            <h2 id="sample-title">One request, one book</h2>
+            <h2 id="sample-title">Try asking</h2>
             <p id="chat-prompt" data-copy-source>
               Make me a short Kindle field guide to shutter speed. Illustrate how exposure works,
               give me a three-shot exercise and send it to my Kindle.
@@ -276,11 +275,11 @@
           <h2 class="sr-only" id="starts-title">Three ways to start</h2>
           <ul>
             <li id="mcp-dock" tabindex="-1">
-              <h3>From a chat</h3>
+              <h3>Ask your agent</h3>
               <div>
                 <p>
-                  Add this address to your agent’s settings, then ask it for a book. If it can run
-                  on a schedule, ask for the news every morning.
+                  Add this address to ChatGPT, Claude or Codex. Then say “make this a book and send
+                  it to my Kindle”. If your agent can run on a schedule, ask for a morning paper.
                   <a href="https://github.com/timc0y/palim#connect-an-agent" rel="noreferrer"
                     >Connection guide</a
                   >
@@ -339,22 +338,25 @@
               </div>
             </li>
             <li>
-              <h3>From your writing</h3>
+              <h3>Paste it yourself</h3>
               <div>
-                <p>Paste a draft. Each heading becomes a chapter, with a cover and contents.</p>
+                <p>
+                  Paste a chat, notes or a draft. Each heading becomes a chapter. Palim adds the
+                  cover and contents.
+                </p>
                 <a class="cta-secondary" href="/app#create-panel">Open the editor</a>
               </div>
             </li>
             <li>
-              <h3>From a finished file</h3>
+              <h3>Send a file you have</h3>
               <div>
-                <p>Send an EPUB or PDF you already have. Palim doesn’t change a thing.</p>
+                <p>Forward an EPUB or PDF to your Kindle, exactly as it is.</p>
                 <a class="cta-secondary" href="/app#upload-panel">Forward a file</a>
               </div>
             </li>
           </ul>
           <p class="starts-note">
-            Private by default. Files are deleted after 24 hours. No trackers. Open source.
+            Your files are encrypted, and deleted after 24 hours. No trackers.
             <a href="/privacy#protection">How your files are protected</a>.<br />
             Free, with two new books and three sends a day.
             <a href="/status#kindle">Set up your Kindle</a> before your first send.
@@ -370,8 +372,7 @@
         </nav>
         <p class="legal">
           Amazon, Kindle and Send to Kindle are trademarks of Amazon.com, Inc. or its affiliates.
-          Palim is independent open-source software. It is not made, endorsed or sponsored by
-          Amazon.
+          Palim is independent and not endorsed by Amazon.
         </p>
       </footer>
     </div>

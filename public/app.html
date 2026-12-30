@@ -32,14 +32,6 @@
           <a data-studio-view href="#files-panel">Shelf</a>
           <a data-studio-view href="#studio-settings">Settings</a>
         </nav>
-        <a
-          class="privacy-link"
-          href="/privacy"
-          target="_blank"
-          rel="noopener"
-          aria-label="Privacy (opens in a new tab)"
-          >Privacy</a
-        >
       </header>
       <main id="main-content" class="wrap workspace" tabindex="-1">
         <div class="signin-art" aria-hidden="true">
@@ -75,11 +67,11 @@
             </div>
             <button type="submit">Email me a code</button>
             <p class="field-help login-terms">
-              New here? Your first sign-in creates a free account. By continuing you agree to the
+              New here? This creates a free account. By continuing you agree to the
               <a href="/privacy#terms">terms</a>.
             </p>
             <p class="field-help login-terms">
-              Private by default. Files are deleted after 24 hours. No trackers. Open source.
+              Your files are encrypted, and deleted after 24 hours. No trackers.
               <a href="/privacy#protection">How your files are protected</a>.
             </p>
             <div class="login-links">
@@ -376,24 +368,6 @@
                   <h2 id="kindle-heading" tabindex="-1">Kindle</h2>
                   <p id="destination-status" role="status" tabindex="-1"></p>
                 </div>
-                <details class="setup-help">
-                  <summary>Set up Kindle delivery</summary>
-                  <ol>
-                    <li>
-                      Save your Send to Kindle address below. Find it under Personal Document
-                      Settings in your Amazon account.
-                    </li>
-                    <li>
-                      Copy your personal Palim sender and add it to Amazon’s approved senders. Only
-                      approve that exact address.
-                    </li>
-                    <li>
-                      Return to your file, check the destination and choose Send. You can download
-                      it without sending.
-                    </li>
-                  </ol>
-                  <a href="/status#missing">Help with a missing book</a>
-                </details>
                 <div id="reader-list"></div>
                 <details id="address-setup">
                   <summary>Add another Kindle</summary>
@@ -512,8 +486,8 @@
                   </summary>
                   <div class="token-body">
                     <p class="field-help">
-                      Clients can use this token to read your files, create books and send documents
-                      to your saved Kindle addresses. Use it in the
+                      For apps that can’t sign in. It lets them read your files, create books and
+                      send documents to your saved Kindle addresses. Use it in the
                       <code>Authorization: Bearer</code> header.
                     </p>
                     <div class="token-actions">
@@ -582,7 +556,7 @@
                     </h3>
                     <dl aria-labelledby="daily-limits">
                       <div>
-                        <dt>Book creation attempts</dt>
+                        <dt>New books</dt>
                         <dd id="limit-renders"></dd>
                       </div>
                       <div>
@@ -590,44 +564,41 @@
                         <dd id="limit-checks"></dd>
                       </div>
                       <div>
-                        <dt>File uploads</dt>
+                        <dt>Uploads</dt>
                         <dd id="limit-uploads"></dd>
                       </div>
                       <div>
-                        <dt>Kindle email submissions</dt>
+                        <dt>Sends to Kindle</dt>
                         <dd id="limit-sends"></dd>
                       </div>
                     </dl>
-                    <p class="field-help">
-                      Shelf accepts files up to 20 MiB and keeps them for
-                      <span id="limit-retention"></span>.
-                    </p>
                   </div>
-                  <p class="field-help" id="email-limit">
-                    <span id="email-size-limit">Email size depends on encoding.</span>
-                    For larger files, use
-                    <a
-                      href="https://www.amazon.com/sendtokindle"
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Amazon’s Send to Kindle (opens in a new tab)"
-                      >Amazon’s Send to Kindle</a
-                    >.
-                  </p>
                 </div>
               </section>
             </div>
           </section>
         </div>
         <p class="legal">
-          Palim is independent and not endorsed by Amazon. Amazon and Kindle are
           <a
-            href="/privacy#amazon"
+            class="privacy-link"
+            href="/privacy"
             target="_blank"
             rel="noopener"
-            aria-label="trademarks of Amazon (opens in a new tab)"
-            >trademarks of Amazon</a
-          >.
+            aria-label="Privacy (opens in a new tab)"
+            >Privacy</a
+          >
+          <a
+            class="help-link"
+            href="/status"
+            target="_blank"
+            rel="noopener"
+            aria-label="Help (opens in a new tab)"
+            >Help</a
+          >
+          <span
+            >Amazon and Kindle are trademarks of Amazon. Palim is independent and not endorsed by
+            Amazon.</span
+          >
         </p>
       </main>
     </div>

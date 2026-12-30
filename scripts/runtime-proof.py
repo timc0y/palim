@@ -53,7 +53,7 @@ wrapper.write_text("import app from " + json.dumps(str(ROOT / 'src/index.ts')) +
 CONFIG['main'] = str(wrapper)
 CONFIG['assets']['directory'] = str(ROOT / 'public')
 CONFIG['d1_databases'][0]['migrations_dir'] = str(ROOT / 'migrations')
-CONFIG['vars'] = {'ORIGIN': ORIGIN, 'SENDER': 'fixture@example.invalid', 'SIGNING_SECRET': secrets.token_hex(32), 'AUTH_SECRET': secrets.token_hex(32)}
+CONFIG['vars'] = {'ORIGIN': ORIGIN, 'SENDER': 'fixture@example.invalid', 'SIGNING_SECRET': secrets.token_hex(32), 'AUTH_SECRET': secrets.token_hex(32), 'FILE_KEY': secrets.token_hex(32)}
 CONFIG.pop('triggers', None)
 CONFIG['dev'] = {'local_protocol': 'https', 'upstream_protocol': 'https'}
 config_path = WORK / 'wrangler.json'
@@ -309,6 +309,10 @@ try:
     status, _, epub = request(download.path + '?' + download.query)
     assert status == 200 and hashlib.sha256(epub).hexdigest() == artifact['sha256']
     (ARTIFACTS / 'native-runtime-proof.epub').write_bytes(epub)
+    stored = [path.read_bytes() for path in (state / 'v3' / 'r2').rglob('blobs/*') if path.is_file()]
+    assert len(stored) >= 4, 'Expected the book, manuscript, preview and cover in local R2'
+    for secret in [epub[:64], b'PK\x03\x04', b'<html', b'Native runtime proof']:
+        assert not any(secret in blob for blob in stored), 'R2 holds a readable file'
     status, _, payload = post('/mcp', {'jsonrpc': '2.0', 'id': 22, 'method': 'tools/call', 'params': {'name': 'get_artifact', 'arguments': {'artifactId': artifact['artifactId']}}}, auth)
     refreshed = json.loads(payload)['result']
     assert status == 200 and not refreshed.get('isError'), refreshed
@@ -396,7 +400,7 @@ try:
             static_page.keyboard.press('Tab')
             expect(static_page.get_by_role('link', name='Skip to content')).to_be_focused()
             static_page.keyboard.press('Enter')
-            expect(static_page.get_by_role('heading', name='Chat to book.')).to_be_focused()
+            expect(static_page.get_by_role('heading', name='Send your chats to your Kindle.')).to_be_focused()
             static_page.keyboard.press('Tab')
             focused_cta = static_page.get_by_role('link', name='Make this book', exact=True)
             expect(focused_cta).to_be_focused()
@@ -413,11 +417,11 @@ try:
             expect(static_page.locator('#workspace-subtitle')).to_be_hidden()
             expect(static_page.locator('.reader-tabs')).to_be_hidden()
             static_page.get_by_role('link', name='Palim home').click()
-            expect(static_page.get_by_role('heading', name='Chat to book.')).to_be_visible()
+            expect(static_page.get_by_role('heading', name='Send your chats to your Kindle.')).to_be_visible()
             static_context.close()
             for link_name, studio_title, subtitle in [
-                ('Studio', 'Create a book', 'Sign in to turn your manuscript into an EPUB.'),
-                ('Forward a file', 'Forward a file', 'Sign in to upload your EPUB or PDF.'),
+                ('Studio', 'Create a book', 'Sign in to make your book.'),
+                ('Forward a file', 'Forward a file', 'Sign in to send your file.'),
             ]:
                 browser_page.get_by_role('link', name=link_name, exact=True).click()
                 expect(browser_page.locator('#studio-title')).to_have_text(studio_title)
@@ -427,7 +431,7 @@ try:
             for width, height, label in [(390, 844, 'mobile'), (1440, 1000, 'desktop')]:
                 browser_page.set_viewport_size({'width': width, 'height': height})
                 expect(browser_page.locator('.connect__body')).to_be_visible()
-                expect(browser_page.get_by_role('heading', name='Chat to book.')).to_be_in_viewport()
+                expect(browser_page.get_by_role('heading', name='Send your chats to your Kindle.')).to_be_in_viewport()
                 browser_page.screenshot(path=str(ARTIFACTS / f'landing-{label}.png'), full_page=True)
             for width in (320, 390, 639, 640, 768, 864, 1440):
                 browser_page.set_viewport_size({'width': width, 'height': 900})
@@ -661,7 +665,7 @@ try:
             expect(policy_page).to_have_url(ORIGIN + '/privacy')
             expect(policy_page.get_by_role('heading', name='Privacy & terms', exact=True)).to_be_visible()
             policy_page.screenshot(path=str(ARTIFACTS / 'privacy-mobile.png'))
-            policy_page.locator('a[href="/status"]').click()
+            policy_page.get_by_role('link', name='Status & help').click()
             expect(policy_page.locator('#capacity dd')).to_have_count(5)
             assert policy_page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             policy_page.screenshot(path=str(ARTIFACTS / 'status-desktop.png'))
@@ -798,7 +802,7 @@ try:
                 expect(browser_page.locator('#studio-title')).to_have_text(title)
                 expect(browser_page.locator('#' + route)).to_be_visible()
                 browser_page.get_by_role('link', name='Palim home', exact=True).click()
-                expect(browser_page.get_by_role('heading', name='Chat to book.')).to_be_visible()
+                expect(browser_page.get_by_role('heading', name='Send your chats to your Kindle.')).to_be_visible()
             read_only = dict(params, scope='books:read')
             browser_page.goto(ORIGIN + '/authorize?' + urllib.parse.urlencode(read_only))
             expect(browser_page.locator('.consent-host')).to_have_text('localhost:3333')
@@ -806,8 +810,8 @@ try:
                 browser_page.get_by_role('link', name='Access may continue until disconnected (opens in a new tab)').click()
             expect(policy_tab.value.locator('#agent-access')).to_be_in_viewport()
             assert policy_tab.value.evaluate('document.referrer') == ''
-            access_terms = policy_tab.value.locator('#agent-access + dl')
-            expect(access_terms).to_contain_text('Review the permissions the app requests before you connect it.')
+            access_terms = policy_tab.value.locator('#agent-access')
+            expect(access_terms).to_contain_text('An agent you connect can do only what you approve, until you disconnect it')
             access_terms.get_by_role('link', name='Connected applications').click()
             expect(policy_tab.value.locator('#grants-heading')).to_be_focused()
             expect(policy_tab.value.locator('#studio-title')).to_have_text('Settings')
@@ -1208,7 +1212,7 @@ try:
             expect(browser_page.locator('#title')).to_have_value('Field notes')
             draft_before_limit = browser_page.locator('#manuscript').input_value()
             with context.expect_page() as policy_tab:
-                browser_page.locator('.nav .privacy-link').press('Enter')
+                browser_page.locator('.privacy-link').press('Enter')
             expect(policy_tab.value).to_have_url(ORIGIN + '/privacy')
             policy_tab.value.close()
             open_settings(browser_page)
@@ -1217,13 +1221,13 @@ try:
             invalid_book = []
             browser_page.route('**/api/books', lambda route: invalid_book.append(route), times=1)
             browser_page.locator('#create-form button[type=submit]').click()
-            browser_page.locator('.nav .privacy-link').focus()
+            browser_page.locator('.privacy-link').focus()
             invalid_book[0].fulfill(status=400, json={
                 'code':'INVALID_MANUSCRIPT', 'message':'Check the manuscript.'
             })
             draft_feedback = browser_page.locator('#create-form .action-feedback')
             expect(draft_feedback).to_have_text('Check the manuscript.')
-            expect(browser_page.locator('.nav .privacy-link')).to_be_focused()
+            expect(browser_page.locator('.privacy-link')).to_be_focused()
             browser_page.locator('#manuscript').fill(draft_before_limit + ' Updated.')
             expect(draft_feedback).to_be_hidden()
             browser_page.locator('#manuscript').fill(draft_before_limit)
@@ -1263,11 +1267,11 @@ try:
                     break
                 browser_page.wait_for_timeout(20)
             assert creating, "Expected the intercepted workspace request"
-            browser_page.locator('.nav .privacy-link').focus()
+            browser_page.locator('.privacy-link').focus()
             creating.pop().continue_()
             browser_page.unroute('**/api/books')
             browser_page.locator('#created a', has_text='Download').wait_for()
-            expect(browser_page.locator('.nav .privacy-link')).to_be_focused()
+            expect(browser_page.locator('.privacy-link')).to_be_focused()
             expect(browser_page.locator('#created a.button').first).to_have_text('Download')
             download = urllib.parse.urlsplit(browser_page.locator('#created a.button').first.get_attribute('href'))
             status, _, epub_bytes = request(download.path + '?' + download.query)
@@ -1714,7 +1718,7 @@ try:
             large_row.locator('.delete-trigger').click()
             expect(large_row.locator('.delete-trigger')).to_have_text('Deleting…')
             expect(large_row.locator('.delete-trigger')).to_be_disabled()
-            menu_button = browser_page.locator('.nav .privacy-link')
+            menu_button = browser_page.locator('.privacy-link')
             menu_button.focus()
             pending_delete.pop().continue_()
             expect(large_row).to_have_count(0)
@@ -1799,11 +1803,7 @@ try:
             browser_page.locator('#share-send').click()
             expect(browser_page.locator('#studio-settings')).to_be_visible()
             expect(browser_page.locator('#amazon-steps')).to_be_visible()
-            expect(browser_page.locator('#allowance')).to_contain_text('Shelf accepts files up to 20 MiB and keeps them for 24 hours.')
-            expect(browser_page.locator('#email-limit')).to_be_visible()
-            expect(browser_page.locator('#email-limit')).to_contain_text('18.2 MiB')
-            expect(browser_page.locator('#email-limit').get_by_role('link', name='Amazon’s Send to Kindle')).to_have_attribute('href', 'https://www.amazon.com/sendtokindle')
-            expect(browser_page.locator('#limit-sends').locator('..')).to_have_text(re.compile(r'Kindle email submissions\s*3'))
+            expect(browser_page.locator('#limit-sends').locator('..')).to_have_text(re.compile(r'Sends to Kindle\s*3'))
             expect(browser_page.locator('#setup-return')).to_contain_text('Approve your personal sender in Amazon before the first send')
             browser_page.get_by_role('link', name='your personal sender').click()
             expect(browser_page.locator('#copy-sender')).to_be_focused()
@@ -2064,10 +2064,7 @@ try:
                 content = browser_page.locator('.settings-content').bounding_box()
                 assert content['x'] >= nav['x']+nav['width'] and content['width'] >= 2*nav['width'], (width,nav,content)
                 assert browser_page.locator('.reader-identity').first.bounding_box()['width'] >= 160
-            browser_page.locator('.setup-help summary').click()
-            expect(browser_page.locator('.setup-help ol')).to_be_visible()
             browser_page.screenshot(path=str(ARTIFACTS / 'workspace-desktop.png'), full_page=True)
-            browser_page.locator('.setup-help summary').click()
             browser_page.emulate_media(reduced_motion='reduce')
             assert browser_page.evaluate('getComputedStyle(document.documentElement).scrollBehavior') == 'auto'
             browser_page.set_viewport_size({'width':390,'height':844})

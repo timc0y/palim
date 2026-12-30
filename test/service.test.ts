@@ -191,8 +191,8 @@ test('tampered storage is detected before email submission', async () => {
   const f = await fixture();
   const a = await f.palim.upload('alice', pdf(), 'a.pdf');
   const row = await f.store.artifact('alice', a.artifactId);
-  f.objects.set(row.object_key, new Uint8Array([1, 2, 3]));
-  await assert.rejects(f.palim.send('alice', a.artifactId), /recorded hash/);
+  f.objects.get(row.object_key)![40]! ^= 1;
+  await assert.rejects(f.palim.send('alice', a.artifactId), /can’t be opened/);
   assert.equal(f.sent.length, 0);
 });
 test('encoded email budget is conservative and enforced before submission', async () => {

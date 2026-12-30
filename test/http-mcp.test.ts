@@ -257,7 +257,7 @@ test('authenticated workspace image upload produces an owned figure usable in a 
   );
   assert.equal(created!.status, 201);
   const book = (await created!.json()) as { artifactId: string };
-  const zip = await JSZip.loadAsync(f.objects.get(`alice/${book.artifactId}`)!);
+  const zip = await JSZip.loadAsync((await f.vault.get(`alice/${book.artifactId}`))!);
   assert.deepEqual(await zip.file('EPUB/fig-image.png')!.async('nodebuffer'), image);
   assert.equal(f.sent.length, 0);
 });

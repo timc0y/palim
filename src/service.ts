@@ -16,6 +16,7 @@ import { equalToken, hmac, readBytes } from './http.js';
 import { sha256 } from './bytes.js';
 import { clientName } from './oauth.js';
 import { Store } from './store.js';
+import { Vault } from './vault.js';
 import type { Asset } from './figures.js';
 import type { Artifact, Delivery, Env, User } from './types.js';
 
@@ -89,11 +90,13 @@ function imageType(bytes: Uint8Array): Asset['type'] {
 }
 export class Palim {
   private readonly store: Store;
+  private readonly vault: Vault;
   constructor(
     readonly env: Env,
     readonly clock: () => number = () => Math.floor(Date.now() / 1000),
   ) {
     this.store = new Store(env.DB, clock);
+    this.vault = new Vault(env.BOOKS, env.FILE_KEY);
   }
   private documentSender(user: User): string {
     const domain = /^[^\s@]+@([a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,})$/.exec(this.env.SENDER)?.[1];
@@ -151,9 +154,20 @@ export class Palim {
     return { revoked: true };
   }
   private async deleteObjects(artifacts: Pick<Artifact, 'object_key' | 'generated'>[]) {
-    const keys = artifacts.flatMap(storedParts);
-    for (let at = 0; at < keys.length; at += 100)
-      await this.env.BOOKS.delete(keys.slice(at, at + 100));
+    await this.vault.delete(artifacts.flatMap(storedParts));
+  }
+  private async named(a: Artifact): Promise<Artifact> {
+    return { ...a, filename: await this.vault.openName(a.object_key, a.filename) };
+  }
+  private async artifact(owner: string, id: string) {
+    return this.named(await this.store.artifact(owner, id));
+  }
+  private async artifacts(owner: string) {
+    return Promise.all((await this.store.artifacts(owner)).map((a) => this.named(a)));
+  }
+  private async keep(a: Artifact) {
+    const filename = await this.vault.sealName(a.object_key, a.filename);
+    await this.store.putArtifact({ ...a, filename });
   }
   async deleteAccount(owner: string) {
     await this.store.user(owner);
@@ -205,7 +219,7 @@ export class Palim {
         retentionHours: LIMITS.retention / 3600,
       },
       artifacts: await Promise.all(
-        (await this.store.artifacts(owner)).map(async (a) => ({
+        (await this.artifacts(owner)).map(async (a) => ({
           ...(await this.artifactResult(a)),
           sendState: sendStates.get(a.id) ?? ('none' as const),
         })),
@@ -268,14 +282,14 @@ export class Palim {
       'ACCESS_DENIED',
       'This private link is invalid.',
     );
-    const a = await this.store.artifact(owner, id);
+    const a = await this.artifact(owner, id);
     invariant(
       part === 'file' || a.generated === 1,
       'NOT_FOUND',
       'This original has no generated source or preview.',
     );
-    const object = await this.env.BOOKS.get(a.object_key + (part === 'file' ? '' : `.${part}`));
-    if (!object)
+    const bytes = await this.vault.get(a.object_key + (part === 'file' ? '' : `.${part}`));
+    if (!bytes)
       throw new PalimError('ARTIFACT_NOT_FOUND', 'This file is no longer available.', 404);
     const type =
       part === 'source'
@@ -291,7 +305,7 @@ export class Palim {
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
     });
-    if (part === 'cover') return new Response(object.body, { headers });
+    if (part === 'cover') return new Response(bytes, { headers });
     if (part !== 'preview') {
       const name = part === 'source' ? 'manuscript.json' : a.filename;
       const ascii = name.replace(/[^a-zA-Z0-9._ -]/gu, '_');
@@ -305,7 +319,7 @@ export class Palim {
         'Content-Security-Policy',
         `sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src ${this.env.ORIGIN}/fonts/; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
       );
-    return new Response(object.body, { headers });
+    return new Response(bytes, { headers });
   }
   private artifactIdentity(owner: string) {
     const id = crypto.randomUUID();
@@ -343,11 +357,11 @@ export class Palim {
       bytes: bytes.length,
       generated: 0,
     };
-    await this.env.BOOKS.put(a.object_key, bytes, { httpMetadata: { contentType: a.type } });
+    await this.vault.put(a.object_key, bytes);
     try {
-      await this.store.putArtifact(a);
+      await this.keep(a);
     } catch (e) {
-      await this.env.BOOKS.delete(a.object_key);
+      await this.deleteObjects([a]);
       throw e;
     }
     return this.artifactResult(a);
@@ -372,9 +386,9 @@ export class Palim {
         'ASSETS_TOO_LARGE',
         'Reduce image assets below 8 MiB in total.',
       );
-      const object = await this.env.BOOKS.get(a.object_key);
-      invariant(object, 'MISSING_ASSET', 'A figure has expired.');
-      assets.set(f.assetId, { bytes: new Uint8Array(await object.arrayBuffer()), type: a.type });
+      const bytes = await this.vault.get(a.object_key);
+      invariant(bytes, 'MISSING_ASSET', 'A figure has expired.');
+      assets.set(f.assetId, { bytes, type: a.type });
     }
     return buildParsedBook(book, assets, new Date(this.clock() * 1000), this.env.BUILD_REVISION);
   }
@@ -396,13 +410,13 @@ export class Palim {
     };
     const key = a.object_key;
     try {
-      await this.env.BOOKS.put(key, built.bytes);
-      await this.env.BOOKS.put(`${key}.source`, built.source);
-      await this.env.BOOKS.put(`${key}.preview`, built.preview);
-      await this.env.BOOKS.put(`${key}.cover`, built.cover);
-      await this.store.putArtifact(a);
+      await this.vault.put(key, built.bytes);
+      await this.vault.put(`${key}.source`, built.source);
+      await this.vault.put(`${key}.preview`, built.preview);
+      await this.vault.put(`${key}.cover`, built.cover);
+      await this.keep(a);
     } catch (e) {
-      await this.env.BOOKS.delete(storedParts(a));
+      await this.deleteObjects([a]);
       throw e;
     }
     return {
@@ -437,7 +451,7 @@ export class Palim {
   }
   async send(owner: string, artifactId: string, resendOf?: string, destinationId?: string) {
     const user = await this.store.user(owner),
-      a = await this.store.artifact(owner, artifactId);
+      a = await this.artifact(owner, artifactId);
     invariant(a.kind === 'document', 'DOCUMENT_REQUIRED', 'Choose an EPUB or PDF document.');
     invariant(
       canEmail(a.bytes),
@@ -483,9 +497,8 @@ export class Palim {
         'Kindle email is paused. No new email was sent. You can still download your file.',
         503,
       );
-    const object = await this.env.BOOKS.get(a.object_key);
-    invariant(object, 'ARTIFACT_NOT_FOUND', 'This document has expired.');
-    const bytes = new Uint8Array(await object.arrayBuffer());
+    const bytes = await this.vault.get(a.object_key);
+    invariant(bytes, 'ARTIFACT_NOT_FOUND', 'This document has expired.');
     const r = await this.newReceipt(owner, key, a.sha256, selected.email, a.id, resendOf);
     const sender = this.documentSender(user);
     const payload = await prepareEmail({
@@ -573,7 +586,7 @@ export class Palim {
   }
   async artifactView(owner: string, artifactId: string) {
     await this.store.user(owner);
-    return this.artifactResult(await this.store.artifact(owner, artifactId));
+    return this.artifactResult(await this.artifact(owner, artifactId));
   }
   async artifactList(owner: string) {
     await this.store.user(owner);
@@ -582,7 +595,7 @@ export class Palim {
     // importing or sending anything.
     return {
       artifacts: await Promise.all(
-        (await this.store.artifacts(owner)).map((a) => this.artifactResult(a)),
+        (await this.artifacts(owner)).map((a) => this.artifactResult(a)),
       ),
     };
   }
@@ -631,7 +644,7 @@ export class Palim {
   async remove(owner: string, id: string) {
     await this.store.user(owner);
     const a = await this.store.artifact(owner, id);
-    await this.env.BOOKS.delete(storedParts(a));
+    await this.deleteObjects([a]);
     await this.store.removeArtifact(owner, id);
     return { deleted: true };
   }

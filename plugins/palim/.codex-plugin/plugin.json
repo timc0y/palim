@@ -12,7 +12,7 @@
   "keywords": ["epub", "reading", "publishing", "mcp", "kindle"],
   "interface": {
     "displayName": "Palim",
-    "shortDescription": "Turn a conversation into an illustrated EPUB.",
+    "shortDescription": "Send your chats to your Kindle.",
     "longDescription": "Connect and sign in. Ask for a book from any conversation, with a cover, chapters, charts and sources, then send it to your Kindle. You can also forward an EPUB or PDF unchanged.",
     "developerName": "Tim Coy",
     "category": "Productivity",
