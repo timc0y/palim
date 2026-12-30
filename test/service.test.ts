@@ -42,7 +42,8 @@ test('an operator allowance affects only its account and preserves attempts and 
   let receipt = await f.palim.send('alice', a.artifactId);
   f.sql.prepare('UPDATE users SET daily_send_limit=20 WHERE id=?').run('alice');
   assert.equal((await f.palim.account('alice')).limits.sends, 20);
-  assert.equal((await f.palim.account('bob')).limits.sends, 3);
+  f.sql.prepare('UPDATE users SET daily_send_limit=5 WHERE id=?').run('bob');
+  assert.equal((await f.palim.account('bob')).limits.sends, 5);
   for (let i = 1; i < 20; i++)
     receipt = await f.palim.send('alice', a.artifactId, receipt.deliveryId);
   await assert.rejects(f.palim.send('alice', a.artifactId, receipt.deliveryId), /allowance/);
@@ -56,7 +57,7 @@ test('an operator allowance affects only its account and preserves attempts and 
   );
   const b = await f.palim.upload('bob', pdf(), 'Other.pdf');
   let other = await f.palim.send('bob', b.artifactId);
-  for (let i = 1; i < 3; i++) other = await f.palim.send('bob', b.artifactId, other.deliveryId);
+  for (let i = 1; i < 5; i++) other = await f.palim.send('bob', b.artifactId, other.deliveryId);
   await assert.rejects(f.palim.send('bob', b.artifactId, other.deliveryId), /allowance/);
 });
 
@@ -75,7 +76,7 @@ test('original EPUB is stored and forwarded byte for byte without authoring', as
 test('the account lists each file with the state of its latest send', async () => {
   const f = await fixture();
   const sent = await f.palim.upload('alice', pdf(), 'sent.pdf');
-  const kept = await f.palim.upload('alice', pdf(), 'kept.pdf');
+  const kept = await f.palim.create('alice', simpleBook);
   await f.palim.send('alice', sent.artifactId);
   const states = new Map(
     (await f.palim.account('alice')).artifacts.map((a) => [a.artifactId, a.sendState]),
@@ -175,7 +176,7 @@ test('no reader means no send', async () => {
   const f = await fixture();
   f.sql.prepare('UPDATE users SET default_destination_id=NULL WHERE id=?').run('alice');
   const a = await f.palim.upload('alice', pdf(), 'a.pdf');
-  await assert.rejects(f.palim.send('alice', a.artifactId), /save a Kindle/);
+  await assert.rejects(f.palim.send('alice', a.artifactId), /No default Kindle/);
   assert.equal(f.sent.length, 0);
 });
 test('tenant isolation covers sending, files and receipts', async () => {
@@ -225,54 +226,55 @@ test('source file and artifact signatures are private and short lived', async ()
 test('render quota is atomic under concurrent requests', async () => {
   const f = await fixture();
   const results = await Promise.allSettled(
-    Array.from({ length: 6 }, () => f.store.admit('alice', 'render')),
+    Array.from({ length: 24 }, () => f.store.admit('alice', 'render')),
   );
-  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 2);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 20);
   assert.equal(
     f.sql.prepare("SELECT COUNT(*) n FROM operations WHERE owner='alice' AND kind='render'").get()!
       .n,
-    2,
+    20,
   );
 });
 test('account creation allowance preserves attempts and other account and shared limits', async () => {
   const f = await fixture();
-  await f.store.admit('alice', 'render');
-  await f.store.admit('alice', 'render');
+  f.sql.prepare('UPDATE users SET daily_render_limit=5 WHERE id=?').run('alice');
+  f.sql.prepare('UPDATE users SET daily_render_limit=5 WHERE id=?').run('bob');
+  for (let i = 0; i < 5; i++) await f.store.admit('alice', 'render');
   await assert.rejects(f.palim.create('alice', simpleBook), /daily book creation limit/);
   f.sql.prepare('UPDATE users SET daily_render_limit=20 WHERE id=?').run('alice');
   assert.equal((await f.palim.account('alice')).limits.renders, 20);
-  assert.equal((await f.palim.account('bob')).limits.renders, 2);
+  assert.equal((await f.palim.account('bob')).limits.renders, 5);
   const created = await f.palim.create('alice', simpleBook);
   assert.equal(created.generated, true);
   assert.equal(f.sent.length, 0);
   const results = await Promise.allSettled(
     Array.from({ length: 20 }, () => f.store.admit('alice', 'render')),
   );
-  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 17);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 14);
   await assert.rejects(f.palim.create('alice', simpleBook), /daily book creation limit/);
-  await f.store.admit('bob', 'render');
-  await f.store.admit('bob', 'render');
+  for (let i = 0; i < 5; i++) await f.store.admit('bob', 'render');
   await assert.rejects(f.store.admit('bob', 'render'), /daily book creation limit/);
   await f.store.upsertUser('third', 'Third');
   // Shared render admission is still capped at 300, regardless of an account's allowance.
   const insert = f.sql.prepare('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)');
-  for (let i = 22; i < 300; i++) insert.run(`shared-${i}`, 'bob', 'render', NOW);
+  for (let i = 25; i < 300; i++) insert.run(`shared-${i}`, 'bob', 'render', NOW);
   await assert.rejects(f.store.admit('third', 'render'), /daily book creation limit/);
   assert.equal(
     f.sql.prepare("SELECT COUNT(*) n FROM operations WHERE kind='render'").get()!.n,
     300,
   );
 });
-test('send quota stops a fourth distinct send even in a race', async () => {
+test('send quota stops a sixth distinct send even in a race', async () => {
   const f = await fixture();
+  f.sql.prepare('UPDATE users SET daily_send_limit=5 WHERE id=?').run('alice');
   const files = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const bytes = new TextEncoder().encode(new TextDecoder().decode(pdf()) + i);
     files.push(await f.palim.upload('alice', bytes, `${i}.pdf`));
   }
   const outcomes = await Promise.allSettled(files.map((a) => f.palim.send('alice', a.artifactId)));
-  assert.equal(outcomes.filter((r) => r.status === 'fulfilled').length, 3);
-  assert.equal(f.sent.length, 3);
+  assert.equal(outcomes.filter((r) => r.status === 'fulfilled').length, 5);
+  assert.equal(f.sent.length, 5);
 });
 test('expired files are inaccessible before cleanup and removed by cleanup', async () => {
   const f = await fixture();
@@ -330,7 +332,7 @@ test('stale in-flight records are reported unknown, never assumed failed', async
 });
 test('host-file download is denied before network work when upload allowance is spent', async () => {
   const f = await fixture();
-  for (let i = 0; i < 6; i++) await f.store.admit('alice', 'upload');
+  for (let i = 0; i < LIMITS.uploads; i++) await f.store.admit('alice', 'upload');
   await assert.rejects(
     f.palim.importHostFile('alice', {
       download_url: 'https://files.example/approved.epub',
@@ -440,4 +442,41 @@ test('account deletion removes objects, rows and access without touching other a
   );
   assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM users WHERE id=?').get('bob')!.n, 1);
   await assert.rejects(f.palim.account('alice'), /Sign in/);
+});
+
+test('uploading a sent file again shows its first send and sends nothing new', async () => {
+  const f = await fixture();
+  await f.palim.saveDestination('alice', 'alice@kindle.com', 'Alice');
+  const first = await f.palim.upload('alice', pdf(), 'Manual.pdf');
+  await f.palim.send('alice', first.artifactId);
+  const second = await f.palim.upload('alice', pdf(), 'Manual.pdf');
+  const receipt = await f.palim.send('alice', second.artifactId);
+  assert.equal(receipt.alreadyRequested, true);
+  assert.equal(f.sent.length, 1);
+  const shelf = (await f.palim.account('alice')).artifacts;
+  assert.deepEqual(
+    shelf.map((a) => a.sendState),
+    ['submitted', 'submitted'],
+  );
+});
+test('Shelf lists every live file, however many the daily limits allow', async () => {
+  const f = await fixture();
+  const a = await f.palim.upload('alice', pdf(), 'First.pdf');
+  const copy = f.sql.prepare(
+    `INSERT INTO artifacts SELECT ?,owner,kind,filename,type,sha256,bytes,?,generated,created_at+1,expires_at
+     FROM artifacts WHERE id=?`,
+  );
+  for (let i = 0; i < 60; i++) copy.run(crypto.randomUUID(), `alice/${i}`, a.artifactId);
+  const listed = await f.store.artifacts('alice');
+  assert.equal(listed.length, 61);
+  assert.ok(listed.some((x) => x.id === a.artifactId));
+});
+test('a PDF with stray bytes before its header is still a PDF', async () => {
+  const f = await fixture();
+  const bytes = new TextEncoder().encode('\n\n' + new TextDecoder().decode(pdf()));
+  assert.equal((await f.palim.upload('alice', bytes, 'Odd.pdf')).mimeType, 'application/pdf');
+  await assert.rejects(
+    f.palim.upload('alice', new TextEncoder().encode('just some words here'), 'Notes.pdf'),
+    /isn’t an EPUB or PDF/,
+  );
 });

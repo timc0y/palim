@@ -124,7 +124,7 @@ test('MCP image import enforces scope, URL, image format and upload allowance', 
     });
     assert.equal(output(invalid).code, 'IMAGE_FORMAT');
     assert.equal(calls, 1);
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < 19; i++)
       f.sql
         .prepare('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)')
         .run(`image-admission-${i}`, 'alice', 'upload', Math.floor(Date.now() / 1000));
@@ -144,7 +144,8 @@ test('MCP image import enforces scope, URL, image format and upload allowance', 
 
 test('MCP creation resumes after an account render increase without resetting attempts', async () => {
   const f = await fixture();
-  for (const id of ['used-1', 'used-2'])
+  f.sql.prepare('UPDATE users SET daily_render_limit=5 WHERE id=?').run('alice');
+  for (const id of ['used-1', 'used-2', 'used-3', 'used-4', 'used-5'])
     f.sql
       .prepare('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)')
       .run(id, 'alice', 'render', NOW);
@@ -162,7 +163,7 @@ test('MCP creation resumes after an account render increase without resetting at
       f.sql
         .prepare("SELECT COUNT(*) n FROM operations WHERE owner='alice' AND kind='render'")
         .get()!.n,
-      3,
+      6,
     );
     assert.equal(f.sent.length, 0);
   } finally {

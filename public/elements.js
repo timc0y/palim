@@ -16,8 +16,8 @@ export function clearFieldFeedback(field, feedbackId) {
 export function fileSize(bytes) {
   if (bytes < 1024) return `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`;
   return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
-    : `${(bytes / 1024).toFixed(1)} KiB`;
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 let expiryTimer;

@@ -33,11 +33,12 @@ Add `https://palim.pages.dev/mcp` to your client, sign in, and ask:
 
 > Turn this conversation into a short illustrated book and send it to my Kindle.
 
-| Client        | How                                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **ChatGPT**   | [Plugins](https://chatgpt.com/plugins) → **+ → Add custom MCP server**, enter the address and choose OAuth.           |
-| **Codex**     | `codex plugin marketplace add timc0y/palim --ref main`, then `codex plugin add palim@palim`.                          |
-| **Any other** | Use the address with OAuth, or create a token in **Settings → Agent** and send it as `Authorization: Bearer <token>`. |
+| Client        | How                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ChatGPT**   | [Plugins](https://chatgpt.com/plugins) → **+ → Add custom MCP server**, enter the address and choose OAuth.                                                                           |
+| **Codex**     | `codex plugin marketplace add timc0y/palim --ref main`, then `codex plugin add palim@palim`.                                                                                          |
+| **Claude**    | Settings → Connectors → **Add custom connector**, and enter the address. In Claude Code: `claude mcp add --transport http palim https://palim.pages.dev/mcp`, then `/mcp` to sign in. |
+| **Any other** | Use the address with OAuth, or create a token in **Settings → Agent** and send it as `Authorization: Bearer <token>`.                                                                 |
 
 | Tool                | What it does                                        |
 | ------------------- | --------------------------------------------------- |

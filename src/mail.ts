@@ -52,18 +52,18 @@ export async function prepareEmail(input: {
   invariant(
     (await sha256(input.bytes)) === input.expectedHash,
     'INTEGRITY_ERROR',
-    'The stored document no longer matches its recorded hash.',
+    'The stored file has changed since you added it, so it wasn’t sent. Add it again.',
   );
   invariant(
     canEmail(input.bytes.length),
     'EMAIL_TOO_LARGE',
-    'The unchanged document exceeds Cloudflare’s 25 MiB total-message limit. Download it for Amazon’s web uploader instead.',
+    'This file is too large to email. Download it and use Amazon’s Send to Kindle page.',
   );
   invariant(
     /^[^\s<>\r\n]+@[^\s<>\r\n]+$/.test(input.from) &&
       /^[a-z0-9._+-]+@(?:kindle\.com|free\.kindle\.com)$/.test(input.to),
     'INVALID_ADDRESS',
-    'Invalid sender or registered Kindle destination.',
+    'This Kindle address can’t be used.',
   );
   const filename = safeFilename(input.filename, input.type);
   return {
@@ -71,7 +71,7 @@ export async function prepareEmail(input: {
     to: input.to,
     // Email logs keep subjects, so the title travels only in the attachment.
     subject: 'Your reading from Palim',
-    text: 'Your requested reading is attached. Palim preserves this file’s original bytes. Amazon controls conversion and library import.',
+    text: 'Your file from Palim is attached.',
     attachments: [
       // The binding accepts binary content. A Base64 string can become literal
       // attachment text; leave MIME transfer encoding to the email service.

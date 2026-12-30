@@ -796,5 +796,7 @@ label.check {
   }
   details[open]::details-content {
     block-size: auto;
+    /* Usable at once: focus can move inside while the height is still opening. */
+    transition-property: block-size;
   }
 }

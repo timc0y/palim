@@ -104,13 +104,13 @@ async function api(path, options = {}) {
   try {
     data = await response.json();
   } catch {
-    throw Object.assign(new Error('Unreadable server response.'), {
+    throw Object.assign(new Error('Palim didn’t answer properly. Try again.'), {
       code: 'UNREADABLE_RESPONSE',
       status: response.status,
     });
   }
   if (!response.ok)
-    throw Object.assign(new Error(data.message || 'Palim could not complete that action.'), {
+    throw Object.assign(new Error(data.message || 'That didn’t work. Try again.'), {
       status: response.status,
       code: data.code,
     });
@@ -129,7 +129,6 @@ function updateDailyReset() {
   $('daily-reset').textContent = reset.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZoneName: 'short',
   });
   $('daily-reset').title = reset.toLocaleString('en-GB', {
     day: 'numeric',
@@ -212,7 +211,7 @@ async function busy(element, work) {
       const shelfLink = newTabLink('Check your Shelf', '/app#files-panel');
       const message =
         form.id === 'create-form'
-          ? 'Couldn’t confirm EPUB creation.'
+          ? 'Couldn’t confirm your book was made.'
           : 'Couldn’t confirm the upload.';
       feedback.replaceChildren(message + ' ', shelfLink, ' before trying again.');
     }
@@ -344,10 +343,9 @@ function setSetupReturn(context) {
       ? 'Saving address…'
       : context
         ? 'Save and return'
-        : 'Save address';
+        : 'Save Kindle';
   if (context) save.setAttribute('aria-describedby', 'setup-return-filename');
   else save.removeAttribute('aria-describedby');
-  save.classList.toggle('secondary', !context);
 }
 function returnToFile(saved = false) {
   const context = setupReturn;
@@ -367,22 +365,17 @@ function returnToFile(saved = false) {
   );
   if (saved && trigger) {
     trigger.click();
-    const notice = feedback($('share-content'), 'Address saved.');
+    const notice = feedback($('share-content'), 'Kindle saved.');
     if (context.firstAddress) {
-      const sender = newTabLink('your personal sender', '/app#sender-address');
-      notice.append(' Approve ', sender, ' in Amazon before the first send.');
+      const sender = newTabLink('approved Palim on Amazon', '/app#sender-address');
+      notice.append(' Check you’ve ', sender, ' before the first send.');
     }
   } else (trigger || $('studio-title')).focus();
 }
 function focusPersonalSender() {
+  $('sender-setup').open = true;
   $('copy-sender').focus();
 }
-$('show-personal-sender').addEventListener('click', (event) => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  if (location.hash !== '#sender-address') return;
-  event.preventDefault();
-  focusPersonalSender();
-});
 $('return-to-file').addEventListener('click', () => returnToFile());
 function chosenReader() {
   return currentAccount?.destinations.find((d) => d.id === selectedReaderId);
@@ -393,7 +386,7 @@ function sendActionText() {
     ? 'Send'
     : currentAccount?.destinations.length
       ? 'Choose a Kindle'
-      : 'Add Kindle address';
+      : 'Set up your Kindle';
 }
 
 function shareButton(artifact, displayName = artifact.filename) {
@@ -445,7 +438,7 @@ $('share-send').addEventListener('click', (event) =>
         $('share-dialog').close();
         setSetupReturn(context);
         navigateStudio('#studio-settings');
-        $('kindle-email').focus();
+        focusPersonalSender();
       }
       return;
     }
@@ -526,6 +519,7 @@ function updateSendTargets() {
   }
   const shareEmpty = $('share-empty');
   if (shareEmpty) shareEmpty.hidden = !!(currentAccount?.destinations.length || d);
+  $('send-note').hidden = !shareEmpty.hidden;
   $('share-send').setAttribute(
     'aria-describedby',
     d
@@ -593,8 +587,8 @@ function showReceipt(receipt, view, displayName) {
     receipt.state === 'rejected' ? 'Try sending again' : 'Send another copy';
   state.textContent =
     {
-      submitted: repeated ? 'Already submitted' : 'Email submitted',
-      submitting: 'Submitting email…',
+      submitted: repeated ? 'Already sent' : 'Email sent',
+      submitting: 'Sending…',
       rejected: 'Email not accepted',
       unknown: 'Status unknown',
     }[receipt.state] || receipt.state;
@@ -611,7 +605,8 @@ function showReceipt(receipt, view, displayName) {
   }
   message.textContent =
     {
-      submitted: 'Check your Kindle library to confirm the file arrived.',
+      submitted:
+        'Amazon can take a while to add it to your library. If it doesn’t arrive, check you’ve approved Palim on Amazon.',
       submitting: 'You can check the status without sending another copy.',
       unknown: 'The file may still arrive. Check your Kindle library before sending another copy.',
     }[receipt.state] || receipt.message;
@@ -623,7 +618,9 @@ function showReceipt(receipt, view, displayName) {
     message.className = 'receipt-recovery';
     amazon.textContent = book ? 'Upload to Send to Kindle' : 'Upload your file to Amazon';
     amazon.setAttribute('aria-label', amazon.textContent + ' (opens in a new tab)');
-    message.replaceChildren(amazon);
+    const refused = document.createElement('span');
+    refused.textContent = 'Nothing was sent. You can add the file on Amazon yourself.';
+    message.replaceChildren(refused, amazon);
     if (book) amazon.before(link('Download the EPUB', book.downloadUrl, book.filename));
   }
   const recipient = document.createElement('p');
@@ -640,14 +637,7 @@ function showReceipt(receipt, view, displayName) {
   recipient.className = 'receipt-destination';
   recipient.append(filename, address);
   box.append(state, ...(repeated ? [notice] : []), message, recipient);
-  const compactStatus =
-    {
-      submitted: 'Submitted',
-      submitting: 'Sending…',
-      rejected: 'Not accepted',
-      unknown: 'Status unknown',
-    }[receipt.state] || receipt.state;
-  artifactFeedback(receipt.artifactId, compactStatus, receipt.state);
+  artifactFeedback(receipt.artifactId, SEND_STATES[receipt.state] || receipt.state, receipt.state);
   state.tabIndex = -1;
 }
 async function send({ artifactId, hash: view, filename, generated, resendOf, destinationId }) {
@@ -667,7 +657,8 @@ async function send({ artifactId, hash: view, filename, generated, resendOf, des
       deliveryId: receipt.deliveryId,
       resendOf: receipt.latestDeliveryId || receipt.deliveryId,
     };
-    showReceipt(receipt, view, filename);
+    // A repeat returns the first receipt, which may name an earlier upload of the same file.
+    showReceipt({ ...receipt, artifactId }, view, filename);
     // The receipt is the answer. Reload Shelf behind it, unfiltered so the sent file stays in view.
     $('shelf-filters').querySelector('[data-state="all"]')?.click();
     refresh();
@@ -683,12 +674,13 @@ async function send({ artifactId, hash: view, filename, generated, resendOf, des
     }
     if (error.code === 'ARTIFACT_NOT_FOUND') {
       error.message = generated
-        ? 'This book is no longer on your Shelf. Create the EPUB again from your manuscript. No new email was sent.'
+        ? 'This book is no longer on your Shelf. Make it again from your manuscript. No new email was sent.'
         : 'This file is no longer on your Shelf. Upload the original file again. No new email was sent.';
       throw error;
     }
-    if (error.code !== 'SEND_LIMIT')
-      artifactFeedback(artifactId, 'Submission not confirmed.', 'unknown');
+    // Only these leave the outcome open. Every other error means nothing was sent.
+    if (['NETWORK_ERROR', 'UNREADABLE_RESPONSE', 'UNAVAILABLE'].includes(error.code))
+      artifactFeedback(artifactId, 'Status unknown', 'unknown');
     throw error;
   } finally {
     sendingArtifactId = '';
@@ -907,7 +899,7 @@ function showArtifact(target, artifact, cover = fileCover(artifact)) {
 const SEND_STATES = {
   none: 'Not sent',
   submitting: 'Sending…',
-  submitted: 'Submitted',
+  submitted: 'Sent',
   rejected: 'Not accepted',
   unknown: 'Status unknown',
 };
@@ -1070,8 +1062,17 @@ function showReaders(destinations) {
   const count = destinations.length ? `${destinations.length} of 5 saved` : 'None saved';
   if ($('destination-status').textContent !== count) $('destination-status').textContent = count;
   const full = destinations.length >= 5;
-  // With nothing saved the form is the task. After that it waits behind its label.
-  if (!destinations.length) $('address-setup').open = true;
+  // With nothing saved, both steps are the task. After that they wait behind their labels.
+  const first = !destinations.length;
+  $('kindle-setup').classList.toggle('first-kindle', first);
+  $('address-setup').querySelector('summary').textContent = first
+    ? 'Add your Kindle'
+    : 'Add another Kindle';
+  $('reader-label-field').hidden = first;
+  for (const step of [$('sender-setup'), $('address-setup')]) {
+    if (first) step.open = true;
+    step.querySelector('summary').tabIndex = first ? -1 : 0;
+  }
   $('destination-form').hidden = full;
   $('reader-limit').hidden = !full;
   const list = $('reader-list');
@@ -1114,6 +1115,7 @@ function showReaders(destinations) {
     } else {
       const makeDefault = rowButton('Make default', 'Setting default…', async () => {
         await post(`/api/destinations/${d.id}/default`, {});
+        selectedReaderId = d.id;
         await refresh();
         if (document.activeElement === document.body) $(row.id)?.focus();
       });
@@ -1278,7 +1280,7 @@ function showAccount(account) {
     $('limit-uploads').textContent = limits.uploads;
     $('limit-sends').textContent = limits.sends;
     const retention = `${limits.retentionHours} hours`;
-    $('empty-shelf-help').textContent = `Files expire ${retention} after creation or upload.`;
+    $('empty-shelf-help').textContent = `Books and files stay here for ${retention}.`;
   }
   $('email-limit-note').textContent = limits?.emailUploadBytes
     ? `Too large to email (limit about ${fileSize(limits.emailUploadBytes)}).`
@@ -1425,9 +1427,9 @@ const studioViews = new Map([
   [
     '#upload-panel',
     {
-      title: 'Forward a file',
+      title: 'Send a file',
       signIn: 'Sign in to send your file.',
-      subtitle: 'Send an EPUB or PDF to your Kindle, unchanged.',
+      subtitle: 'Palim never changes your EPUB or PDF.',
     },
   ],
   ['#files-panel', { title: 'Shelf', subtitle: '', signIn: 'Sign in to see your files.' }],
@@ -1452,8 +1454,8 @@ function nameStudio(title, creating = true) {
 function chooseTask(hash) {
   const settingsSection = {
     '#sender-address': {
-      title: 'Personal sender address',
-      signIn: 'Sign in to see the address to approve in Amazon.',
+      title: 'Your Palim address',
+      signIn: 'Sign in to see the address to approve on Amazon.',
     },
     '#oauth-grants': {
       title: 'Connected applications',
@@ -1606,7 +1608,7 @@ originalInput.addEventListener('change', () => {
       : invalidType
         ? 'Choose an EPUB or PDF file.'
         : excessBytes > 0
-          ? `${fileSize(excessBytes)} over the 20 MiB limit. Choose a smaller file.`
+          ? `${fileSize(excessBytes)} over the 20 MB limit. Choose a smaller file.`
           : file?.size === 0
             ? 'This file is empty. Choose another file.'
             : '',
@@ -1664,7 +1666,6 @@ fileDrop.addEventListener('drop', (event) => {
 for (const [current, next] of [
   ['title', 'manuscript'],
   ['creator', 'language'],
-  ['kindle-email', 'reader-label'],
 ]) {
   $(current).addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
@@ -1672,10 +1673,6 @@ for (const [current, next] of [
     if (current === 'title' && !event.currentTarget.value.trim()) {
       event.currentTarget.setCustomValidity('Enter a book title.');
       event.currentTarget.checkValidity();
-      return;
-    }
-    if (current === 'kindle-email' && kindleAddressError(event.currentTarget)) {
-      showKindleAddressError(event.currentTarget);
       return;
     }
     $(next).focus();
@@ -1962,32 +1959,26 @@ $('destination-form').addEventListener('input', (event) => {
 function isKindleAddress(value) {
   return /@(?:free\.)?kindle\.com$/i.test(value.trim());
 }
+// Every Kindle address ends the same way, so the name alone is enough.
+function completeKindleAddress(field) {
+  if (/^[\w.+-]+$/.test(field.value)) field.value += '@kindle.com';
+}
+$('kindle-email').addEventListener('change', (event) => completeKindleAddress(event.currentTarget));
 function kindleAddressError(field) {
   const value = field.value;
   if (!value.trim()) return 'Enter your Kindle email address.';
   if (value.length > 180) return 'Use a Kindle address with 180 characters or fewer.';
-  if (!isKindleAddress(value)) return 'Use an address ending in @kindle.com or @free.kindle.com.';
+  if (!isKindleAddress(value))
+    return 'That isn’t a Kindle address. Use the one ending in @kindle.com.';
   if (field.validity.typeMismatch) return 'Enter the complete Kindle email address.';
   return '';
 }
-function showKindleAddressError(field) {
-  const notice = feedback(field.form, kindleAddressError(field), true);
-  notice.id = 'destination-form-feedback';
-  clearFieldFeedback($('reader-label'), notice.id);
-  field.after(notice);
-  field.setAttribute('aria-invalid', 'true');
-  field.setAttribute('aria-describedby', notice.id + ' kindle-email-help');
-  field.focus();
-}
-$('kindle-email').addEventListener('invalid', (event) => {
-  event.preventDefault();
-  showKindleAddressError(event.currentTarget);
-});
 $('destination-form').addEventListener('submit', (event) => {
   event.preventDefault();
   event.currentTarget.append(feedbackFor(event.currentTarget));
   busy(event.submitter, async () => {
     const returning = setupReturn;
+    completeKindleAddress($('kindle-email'));
     const addressError = kindleAddressError($('kindle-email'));
     if (addressError) throw Object.assign(new Error(addressError), { code: 'KINDLE_ADDRESS' });
     const saved = await post('/api/destinations', {
@@ -2025,7 +2016,7 @@ $('refresh-receipt').addEventListener('click', async (event) => {
       feedback($('receipt-panel'), `Checked at ${checkedAt}. No change.`);
     } else {
       showReceipt(
-        receipt,
+        { ...receipt, artifactId: $('receipt-panel').dataset.artifactId },
         $('receipt-panel').dataset.view,
         $('receipt').querySelector('.receipt-destination strong').textContent,
       );
@@ -2051,6 +2042,15 @@ $('send-again').addEventListener('click', async (event) => {
   if ((await busy(event.currentTarget, () => send(resend))) && receiptId)
     $('receipt').querySelector('.receipt-state').focus();
 });
+const amazonStore = $('amazon-store');
+const homeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+for (const option of amazonStore.options)
+  if (option.dataset.zone && new RegExp(option.dataset.zone).test(homeZone)) option.selected = true;
+function linkAmazon() {
+  $('open-amazon').href = `https://www.amazon.${amazonStore.value}/hz/mycd/myx`;
+}
+amazonStore.addEventListener('change', linkAmazon);
+linkAmazon();
 $('mcp-url').replaceChildren(location.origin, document.createElement('wbr'), '/mcp');
 enableCopy($('copy-sender'), $('sender-address'), $('copy-sender-status'));
 enableCopy($('copy-mcp'), $('mcp-url'), $('copy-mcp-status'));

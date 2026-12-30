@@ -60,7 +60,7 @@ export class Store {
       if (!user?.sender_alias)
         throw new PalimError(
           'SENDER_UNAVAILABLE',
-          'Your personal sender could not be assigned. Nothing was sent.',
+          'Your Palim address could not be set up. Nothing was sent.',
           503,
         );
     }
@@ -149,9 +149,7 @@ export class Store {
   async artifacts(owner: string): Promise<Artifact[]> {
     return (
       await this.db
-        .prepare(
-          'SELECT * FROM artifacts WHERE owner=? AND expires_at>? ORDER BY created_at DESC LIMIT 30',
-        )
+        .prepare('SELECT * FROM artifacts WHERE owner=? AND expires_at>? ORDER BY created_at DESC')
         .bind(owner, this.now())
         .all<Artifact>()
     ).results;
@@ -173,20 +171,18 @@ export class Store {
   private settledState(state: Delivery['state'], updatedAt: number): Delivery['state'] {
     return state === 'submitting' && updatedAt < this.now() - 120 ? 'unknown' : state;
   }
-  // The latest document send for each file, so Shelf can say whether a file has left.
+  // The latest send of each file by its content, so a second upload shows the first one’s send.
   async sendStates(owner: string): Promise<Map<string, Delivery['state']>> {
     const rows = (
       await this.db
         .prepare(
-          `SELECT artifact_id, state, updated_at, MAX(created_at) FROM deliveries
-           WHERE owner=? AND purpose='document' AND artifact_id IS NOT NULL GROUP BY artifact_id`,
+          `SELECT sha256, state, updated_at, MAX(created_at) FROM deliveries
+           WHERE owner=? AND purpose='document' GROUP BY sha256`,
         )
         .bind(owner)
-        .all<{ artifact_id: string; state: Delivery['state']; updated_at: number }>()
+        .all<{ sha256: string; state: Delivery['state']; updated_at: number }>()
     ).results;
-    return new Map(
-      rows.map((row) => [row.artifact_id, this.settledState(row.state, row.updated_at)]),
-    );
+    return new Map(rows.map((row) => [row.sha256, this.settledState(row.state, row.updated_at)]));
   }
   // The end of a chain of deliberate copies, so a further copy never lands on an older one.
   async latestCopy(owner: string, id: string): Promise<string> {

@@ -26,7 +26,11 @@ export async function appFetch(request: Request, env: Env): Promise<Response> {
       )
         throw error;
       const fileUnavailable = error.code === 'ARTIFACT_NOT_FOUND';
-      const title = fileUnavailable ? 'File unavailable' : 'Link unavailable';
+      const title = fileUnavailable
+        ? 'File unavailable'
+        : error.code === 'LINK_EXPIRED'
+          ? 'This link has expired'
+          : 'This link doesn’t work';
       const shelfAction = {
         preview: 'Find preview on Shelf',
         source: 'Find manuscript on Shelf',
@@ -34,11 +38,11 @@ export async function appFetch(request: Request, env: Env): Promise<Response> {
         cover: 'Find file on Shelf',
       }[download[2] as 'preview' | 'source' | 'file' | 'cover'];
       const guidance = fileUnavailable
-        ? 'This file is no longer on Shelf.'
-        : 'Private links last 15 minutes. Files expire 24 hours after creation or upload.';
+        ? 'This file is no longer on your Shelf. It expired or was deleted.'
+        : 'Private links last 15 minutes. The file itself stays on your Shelf for 24 hours.';
       const actions = fileUnavailable
         ? '<div class="consent-actions"><a class="button secondary" href="/app#create-panel">Recreate from manuscript</a><a class="button secondary" href="/app#upload-panel">Upload original file</a></div><p class="shared-link-help">If someone shared this file with you, ask them for another copy.</p>'
-        : `<a class="button" href="/app?file=${download[1]}&amp;part=${download[2]}#files-panel">${shelfAction}</a><p class="shared-link-help">For a shared file, ask the sender for a new link.</p>`;
+        : `<a class="button" href="/app?file=${download[1]}&amp;part=${download[2]}#files-panel">${shelfAction}</a><p class="shared-link-help">Someone else’s file? Ask them for a new link.</p>`;
       return new Response(privatePage(title, `<p>${guidance}</p>${actions}`, 'file-recovery'), {
         status: error.status,
         headers: {

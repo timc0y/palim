@@ -36,7 +36,7 @@ export function inspectZip(bytes: Uint8Array): void {
       break;
     }
   }
-  invariant(end >= 0, 'INVALID_EPUB', 'The EPUB has no valid ZIP directory.');
+  invariant(end >= 0, 'INVALID_EPUB', 'This EPUB is damaged or incomplete.');
   const count = view.getUint16(end + 10, true),
     start = view.getUint32(end + 16, true),
     size = view.getUint32(end + 12, true);
@@ -154,10 +154,13 @@ async function readEntry(zip: JSZip, name: string, max = LIMITS.xml): Promise<st
 }
 export async function inspectDocument(bytes: Uint8Array): Promise<DocumentInfo> {
   // The 20 MiB length invariant is owned by saveUpload; this floor is format inspection only.
-  invariant(bytes.length > 8, 'FILE_SIZE', 'Supply an EPUB or PDF document.');
+  invariant(bytes.length > 8, 'FILE_SIZE', 'This isn’t an EPUB or PDF.');
   const hash = await sha256(bytes);
-  if (new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-')
+  const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+  // PDF readers accept a header anywhere in the first kilobyte.
+  if (!start.startsWith('PK') && start.includes('%PDF-'))
     return { type: 'application/pdf', sha256: hash, bytes: bytes.length };
+  invariant(start.startsWith('PK'), 'INVALID_EPUB', 'This isn’t an EPUB or PDF.');
   inspectZip(bytes);
   const zip = await JSZip.loadAsync(bytes, { createFolders: false });
   invariant(

@@ -472,7 +472,7 @@ test('consent renders signed-in identity and refresh disclosure, and Settings ca
   const html = await consent.text();
   assert.match(html, /alice@example\.invalid/);
   assert.match(html, /Switch account/);
-  assert.match(html, /Access may continue until disconnected/);
+  assert.match(html, /It keeps this access until you disconnect it/);
   assert.match(html, /<code class="consent-host">chatgpt\.com<\/code>/);
 
   const accountRes = await appFetch(

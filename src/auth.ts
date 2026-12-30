@@ -176,12 +176,12 @@ export async function authRoute(request: Request, env: Env): Promise<Response | 
         'Connect your agent',
         `
         <div class="consent-account"><span>Signed in as <strong>${e(account.email || account.name)}</strong></span><form method="post" action="/auth/logout?returnTo=${e(encodeURIComponent(url.pathname + url.search))}"><button type="submit" class="plain-button">Switch account</button></form></div>
-        <section class="consent-destination"><h2>Application</h2>
-        <dl><dt>Name</dt><dd><bdi>${e(details.clientName)}</bdi></dd><dt>Destination</dt><dd><code class="consent-host">${e(destination)}</code></dd></dl>
-        <p>Check the destination. The application chooses its own name.</p>${details.redirectIsLoopback ? '<p>Another process on this device could be listening at this local destination.</p>' : ''}</section>
-        <section aria-labelledby="requested-access"><h2 id="requested-access">Requested permissions</h2>
-        ${details.scope.length ? `<ul>${details.scope.map((s) => `<li>${e(permissionLabel(s))}</li>`).join('')}</ul>` : '<p>None. This application can’t read your files, make books or send them.</p>'}
-        <p><a href="/privacy#agent-access" target="_blank" rel="noreferrer" aria-label="Access may continue until disconnected (opens in a new tab)">Access may continue until disconnected</a>. Disconnect under Connected applications in Settings.</p></section>
+        <section class="consent-destination"><h2>App</h2>
+        <dl><dt>Name</dt><dd><bdi>${e(details.clientName)}</bdi></dd><dt>Returns to</dt><dd><code class="consent-host">${e(destination)}</code></dd></dl>
+        <p>Apps choose their own names, so check where this one returns to.</p>${details.redirectIsLoopback ? '<p>That’s an app on this device. Only continue if you just started connecting it.</p>' : ''}</section>
+        <section aria-labelledby="requested-access"><h2 id="requested-access">It will be able to</h2>
+        ${details.scope.length ? `<ul>${details.scope.map((s) => `<li>${e(permissionLabel(s))}</li>`).join('')}</ul>` : '<p>Nothing. This app can’t read your files, make books or send them.</p>'}
+        <p><a href="/privacy#agent-access" target="_blank" rel="noreferrer" aria-label="It keeps this access until you disconnect it (opens in a new tab)">It keeps this access until you disconnect it</a> in Settings.</p></section>
         <form class="consent-actions" method="post" action="/authorize">
         <input type="hidden" name="handle" value="${e(consent.handle)}"/>
         <input type="hidden" name="ownerProof" value="${ownerProof}"/>

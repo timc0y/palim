@@ -103,7 +103,7 @@ export class Palim {
     invariant(
       domain && /^[a-f0-9]{32}$/.test(user.sender_alias),
       'SENDER_UNAVAILABLE',
-      'Your personal sender is unavailable. Nothing was sent.',
+      'Your Palim address is unavailable. Nothing was sent.',
     );
     // Account-bound identity, never supplied by a browser or MCP caller; no shared fallback.
     return `p-${user.sender_alias}@${domain}`;
@@ -187,7 +187,7 @@ export class Palim {
     invariant(
       selectedId,
       'DESTINATION_REQUIRED',
-      'Open the Palim workspace and save a Kindle address first.',
+      'No default Kindle is set. Choose or add one in Palim’s Settings.',
     );
     return this.store.destination(owner, selectedId);
   }
@@ -221,7 +221,7 @@ export class Palim {
       artifacts: await Promise.all(
         (await this.artifacts(owner)).map(async (a) => ({
           ...(await this.artifactResult(a)),
-          sendState: sendStates.get(a.id) ?? ('none' as const),
+          sendState: sendStates.get(a.sha256) ?? ('none' as const),
         })),
       ),
     };
@@ -272,7 +272,7 @@ export class Palim {
         Number(expires) <= this.clock() + LIMITS.linkSeconds &&
         signature.length === 64,
       'LINK_EXPIRED',
-      'This private link expired. Open Palim to obtain a fresh link.',
+      'This private link expired. Open Palim for a fresh link.',
     );
     invariant(
       equalToken(
@@ -341,7 +341,7 @@ export class Palim {
     invariant(
       bytes.length > 0 && bytes.length <= LIMITS.upload,
       'FILE_SIZE',
-      'Supply a file up to 20 MiB.',
+      'Choose a file up to 20 MB.',
     );
     const info = image
       ? { type: imageType(bytes), sha256: await sha256(bytes), bytes: bytes.length }
@@ -384,10 +384,10 @@ export class Palim {
       invariant(
         total <= LIMITS.assetsTotal,
         'ASSETS_TOO_LARGE',
-        'Reduce image assets below 8 MiB in total.',
+        'Keep a book’s images under 8 MB in total.',
       );
       const bytes = await this.vault.get(a.object_key);
-      invariant(bytes, 'MISSING_ASSET', 'A figure has expired.');
+      invariant(bytes, 'MISSING_ASSET', 'An image in this book has expired. Import it again.');
       assets.set(f.assetId, { bytes, type: a.type });
     }
     return buildParsedBook(book, assets, new Date(this.clock() * 1000), this.env.BUILD_REVISION);
@@ -456,7 +456,7 @@ export class Palim {
     invariant(
       canEmail(a.bytes),
       'EMAIL_TOO_LARGE',
-      'This original is too large for Cloudflare email. It has not been changed or sent. Download it for Amazon’s web uploader.',
+      'This file is too large to email, so it wasn’t sent. Download it and use Amazon’s Send to Kindle page.',
     );
     if (resendOf) {
       const previous = await this.store.delivery(owner, resendOf);
@@ -480,7 +480,7 @@ export class Palim {
     invariant(
       selectedId,
       'DESTINATION_REQUIRED',
-      'Open the Palim workspace and save a Kindle address first.',
+      'No default Kindle is set. Choose or add one in Palim’s Settings.',
     );
     const selected = await this.store.destination(owner, selectedId);
     const key = await sha256(`${owner}\n${a.sha256}\n${selected.id}\n${resendOf ?? 'original'}`);
@@ -590,8 +590,7 @@ export class Palim {
   }
   async artifactList(owner: string) {
     await this.store.user(owner);
-    // Recovery reads only: the store already bounds the list to 30 unexpired
-    // owned artifacts, and artifactResult refreshes each link without rendering,
+    // Recovery reads only: daily allowances and the 24-hour expiry bound the list, and artifactResult refreshes each link without rendering,
     // importing or sending anything.
     return {
       artifacts: await Promise.all(

@@ -48,7 +48,7 @@ The reader will meet this on a small screen, alone, with no way to ask you a que
 | How a result is worked out | \`equation\` |
 | A real thing | \`image\`, a PNG or JPEG the user may use |
 
-**6. Check, look, revise.** Call check_book with the whole manuscript. It makes no book and uses none of the day’s creations. It returns \`notes\` from an editor, \`warnings\` about layout, and pictures of the cover and the drawings. Tables of words are text, so they have no picture. Look at the pictures. Then read your own draft once as the reader, fix what is weak and check again. The notes come from simple rules. Keep something if it is right, and don’t take an empty list as praise. A manuscript refused for its format costs nothing. Then call create_book once.
+**6. Check, look, revise.** Call check_book with the whole manuscript. It makes no book and uses none of the day’s creations. It returns \`notes\` from an editor, \`warnings\` about layout, and pictures of the cover and the drawings. Tables of words are text, so they have no picture. Look at the pictures. Then read your own draft once as the reader, fix what is weak and check again. The notes come from simple rules. Keep something if it is right, and don’t take an empty list as praise. A manuscript refused for its shape costs nothing; one refused while drawing, for a figure or a remote image, uses a check. Then call create_book once.
 
 ### The format
 
@@ -72,7 +72,7 @@ Return the draft’s private download/preview, expiry and warnings. Drafts do no
 
 ## Scheduled editions
 
-Palim has no scheduler. If the user asks for a recurring book, such as morning news, use your own scheduled tasks and confirm the time, topics, length and Kindle once. On each run, make one new edition with its date in the title, write summaries in your own words, link every source and send it once to the agreed Kindle. If nothing is worth reading, send nothing. Never resend to recover from an unknown outcome. Default daily allowances are two book creations, twelve checks and three sends.
+Palim has no scheduler. If the user asks for a recurring book, such as morning news, use your own scheduled tasks and confirm the time, topics, length and Kindle once. On each run, make one new edition with its date in the title, write summaries in your own words, link every source and send it once to the agreed Kindle. If nothing is worth reading, send nothing. Never resend to recover from an unknown outcome. Default daily allowances are 20 book creations, 30 checks and 20 sends.
 
 ## Forward an existing EPUB/PDF
 
@@ -80,7 +80,7 @@ Never call create_book to forward an original. Call send_document with its owned
 
 ## Choose a saved recipient and send
 
-No skill installation is required. Sign in through the client’s browser flow. Never ask for inbox codes, tokens, cookies or Amazon passwords in chat. The workspace at ${origin}/app saves up to five labelled Kindle addresses and a default; saving sends no email. Copy the complete address from Amazon, including any suffix. Approve the account’s exact personal Palim sender in Amazon once.
+No skill installation is required. Sign in through the client’s browser flow. Never ask for inbox codes, tokens, cookies or Amazon passwords in chat. The workspace at ${origin}/app saves up to five labelled Kindle addresses and a default; saving sends no email. Copy the complete address from Amazon, including any suffix. Approve the account’s exact Palim address on Amazon once.
 
 When recipient choice matters, call list_destinations. It returns saved labels, IDs and the default; the stored email field is excluded. Use a label/default only when it clearly matches the user’s requested recipient; if it is missing or ambiguous, ask the user to choose or update it in ${origin}/app#studio-settings. Never guess an ID. If destinationId is omitted, send_document continues to use the account default.
 

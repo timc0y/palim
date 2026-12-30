@@ -64,15 +64,14 @@ of its own.
 ## 4. Try it
 
 1. Open your address and sign in with an email code.
-2. In **Settings**, copy your personal sender into Amazon's approved senders and save your Kindle
-   address.
+2. Follow the two Kindle steps in **Settings**.
 3. Make a book and send it.
 4. Forward an EPUB and send that.
 5. Connect an agent to `/mcp` and ask it for a book.
 
 ## Running it
 
-**Limits.** Each account starts with two books, twelve draft checks, six uploads and three sends a day. Change
+**Limits.** Each account starts with 20 books, 30 draft checks, 20 uploads and 20 sends a day. Change
 `daily_render_limit` or `daily_send_limit` on a row in `users`, up to 20. Limits shared by everyone
 are in `LIMITS` in [`src/schema.ts`](../src/schema.ts). Check your Cloudflare Email quota before
 raising them.
@@ -90,7 +89,7 @@ sign in, read and download.
 **Rolling back.** Choose an earlier Worker version in the Cloudflare dashboard. A rollback changes
 code, not data or sent mail.
 
-**Changing the sending domain.** Everyone's personal sender changes with it, so everyone has to
+**Changing the sending domain.** Everyone's Palim address changes with it, so everyone has to
 approve the new one in Amazon.
 
 ## Local development

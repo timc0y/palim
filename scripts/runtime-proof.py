@@ -270,7 +270,7 @@ try:
     page = payload.decode()
     assert 'reader@example.invalid' in page
     assert 'Switch account' in page
-    assert 'Access may continue until disconnected' in page
+    assert 'It keeps this access until you disconnect it' in page
     handle = html.unescape(re.search(r'name="handle" value="([^"]+)"', page).group(1))
     proof = html.unescape(re.search(r'name="ownerProof" value="([^"]+)"', page).group(1))
     status, headers, payload = request('/authorize', 'POST', urllib.parse.urlencode({'handle': handle, 'ownerProof': proof, 'decision': 'allow'}).encode(), 'application/x-www-form-urlencoded')
@@ -412,7 +412,7 @@ try:
             with static_page.expect_download() as plugin_download:
                 static_page.get_by_role('link', name='Download the plugin for palim.pages.dev', exact=True).press('Enter')
             assert plugin_download.value.suggested_filename == 'palim-plugin.zip'
-            static_page.get_by_role('link', name='Forward a file', exact=True).click()
+            static_page.get_by_role('link', name='Send a file', exact=True).click()
             expect(static_page.locator('#studio-script-help')).to_be_visible()
             expect(static_page.locator('#workspace-subtitle')).to_be_hidden()
             expect(static_page.locator('.reader-tabs')).to_be_hidden()
@@ -421,7 +421,7 @@ try:
             static_context.close()
             for link_name, studio_title, subtitle in [
                 ('Studio', 'Create a book', 'Sign in to make your book.'),
-                ('Forward a file', 'Forward a file', 'Sign in to send your file.'),
+                ('Send a file', 'Send a file', 'Sign in to send your file.'),
             ]:
                 browser_page.get_by_role('link', name=link_name, exact=True).click()
                 expect(browser_page.locator('#studio-title')).to_have_text(studio_title)
@@ -791,7 +791,7 @@ try:
             expect(browser_page.locator('#upload-panel')).to_be_visible()
             context.clear_cookies()
             context.add_cookies([{'name': '__Host-palim', 'value': token, 'url': ORIGIN, 'httpOnly': True, 'secure': True, 'sameSite': 'Lax'}])
-            for route, title in [('create-panel', 'Create a book'), ('upload-panel', 'Forward a file'), ('files-panel', 'Shelf'), ('studio-settings', 'Settings')]:
+            for route, title in [('create-panel', 'Create a book'), ('upload-panel', 'Send a file'), ('files-panel', 'Shelf'), ('studio-settings', 'Settings')]:
                 browser_page.goto(ORIGIN)
                 # Home links only to Create and Forward; the other views are reached by their address.
                 home_link = browser_page.locator(f'a[href="/app#{route}"]')
@@ -807,7 +807,7 @@ try:
             browser_page.goto(ORIGIN + '/authorize?' + urllib.parse.urlencode(read_only))
             expect(browser_page.locator('.consent-host')).to_have_text('localhost:3333')
             with context.expect_page() as policy_tab:
-                browser_page.get_by_role('link', name='Access may continue until disconnected (opens in a new tab)').click()
+                browser_page.get_by_role('link', name='It keeps this access until you disconnect it (opens in a new tab)').click()
             expect(policy_tab.value.locator('#agent-access')).to_be_in_viewport()
             assert policy_tab.value.evaluate('document.referrer') == ''
             access_terms = policy_tab.value.locator('#agent-access')
@@ -818,8 +818,8 @@ try:
             policy_tab.value.close()
             permissions = browser_page.locator('.consent li')
             expect(permissions).to_have_count(1)
-            expect(permissions.first).to_contain_text('download files')
-            expect(browser_page.get_by_text('send documents', exact=False)).to_have_count(0)
+            expect(permissions.first).to_contain_text('Read your books and files')
+            expect(browser_page.get_by_text('send to them', exact=False)).to_have_count(0)
             for width in (320, 1440):
                 browser_page.set_viewport_size({'width':width,'height':844})
                 assert not browser_page.evaluate('document.documentElement.scrollWidth > innerWidth')
@@ -861,9 +861,9 @@ try:
             expect(browser_page.locator('#studio-title')).to_be_focused()
             grant = browser_page.get_by_role('group', name='Disposable runtime proof', exact=True)
             expect(grant.get_by_role('listitem')).to_have_text([
-                'Read your books, download files and check delivery status.',
-                'Create books and import images.',
-                'List your saved Kindle address labels and send documents to a selected address.',
+                'Read your books and files, and see what’s been sent',
+                'Make books and add images',
+                'See your Kindles by nickname and send to them',
             ])
             disconnect = grant.get_by_role('button', name='Disconnect Disposable runtime proof')
             expect(disconnect).to_have_accessible_description(grant.locator('p').inner_text())
@@ -1034,7 +1034,7 @@ try:
                     expect(browser_page.locator('#token-value')).to_be_visible()
                     expect(browser_page.locator('#token-secret')).to_have_accessible_name('Copy your token before closing this section.')
                     expect(browser_page.locator('#token-badge')).to_have_text('Active')
-                    expect(browser_page.locator('#personal-token summary')).to_have_accessible_name('Personal MCP token')
+                    expect(browser_page.locator('#personal-token summary')).to_have_accessible_name('Token for apps that can’t sign in')
                     expect(browser_page.locator('#personal-token summary')).to_have_accessible_description('Active')
                     browser_page.locator('#copy-token').click()
                     expect(browser_page.locator('#copy-token')).to_have_text('Copied')
@@ -1061,7 +1061,7 @@ try:
                     browser_page.locator('#personal-token summary').click()
                 else:
                     expect(browser_page.locator('#token-badge')).to_have_text('None')
-                    expect(browser_page.locator('#personal-token summary')).to_have_accessible_name('Personal MCP token')
+                    expect(browser_page.locator('#personal-token summary')).to_have_accessible_name('Token for apps that can’t sign in')
                     expect(browser_page.locator('#personal-token summary')).to_have_accessible_description('None')
                     expect(browser_page.locator('#token-secret')).to_have_value('')
             browser_page.locator('#personal-token summary').click()
@@ -1205,7 +1205,7 @@ try:
             browser_page.locator('#creator').fill(original_author)
             expect(browser_page.locator('#create-panel')).to_be_visible()
             expect(browser_page.locator('#upload-panel')).to_be_hidden()
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             expect(browser_page.locator('#create-panel')).to_be_hidden()
             expect(browser_page.locator('#upload-panel')).to_be_visible()
             select_view(browser_page, 'Create')
@@ -1233,13 +1233,13 @@ try:
             browser_page.locator('#manuscript').fill(draft_before_limit)
             browser_page.route('**/api/books', lambda route: route.abort('failed'), times=1)
             browser_page.locator('#create-form button[type=submit]').click()
-            expect(draft_feedback).to_have_text('Couldn’t confirm EPUB creation. Check your Shelf before trying again.')
+            expect(draft_feedback).to_have_text('Couldn’t confirm your book was made. Check your Shelf before trying again.')
             with browser_page.expect_popup() as draft_shelf:
                 draft_feedback.get_by_role('link', name='Check your Shelf (opens in a new tab)').click()
             expect(draft_shelf.value.locator('#studio-title')).to_have_text('Shelf')
             draft_shelf.value.close()
             expect(browser_page.locator('#manuscript')).to_have_value(draft_before_limit)
-            quota_rows = [(secrets.token_hex(16), owner, 'render', int(time.time())) for _ in range(2)]
+            quota_rows = [(secrets.token_hex(16), owner, 'render', int(time.time())) for _ in range(20)]
             database.executemany('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)', quota_rows)
             database.commit()
             browser_page.locator('#create-form button[type=submit]').click()
@@ -1406,9 +1406,9 @@ try:
             assert status == 400 and json.loads(body)['code'] == 'LINK_EXPIRED'
             expired_response = preview_page.goto(expired_url.geturl())
             assert expired_response.status == 400
-            expect(preview_page.get_by_role('heading', name='Link unavailable')).to_be_visible()
-            expect(preview_page.locator('main')).to_contain_text('Private links last 15 minutes. Files expire 24 hours after creation or upload.')
-            expect(preview_page.locator('main')).to_contain_text('ask the sender for a new link')
+            expect(preview_page.get_by_role('heading', name='This link has expired')).to_be_visible()
+            expect(preview_page.locator('main')).to_contain_text('Private links last 15 minutes. The file itself stays on your Shelf for 24 hours.')
+            expect(preview_page.locator('main')).to_contain_text('Ask them for a new link')
             assert expired_response.headers['referrer-policy'] == 'no-referrer'
             assert 'no-store' in expired_response.headers['cache-control']
             preview_page.screenshot(path=str(ARTIFACTS / 'expired-file-mobile.png'))
@@ -1517,7 +1517,7 @@ try:
             expect(preview_page.locator('#shelf .shelf-item')).to_have_count(1)
             expect(preview_page.locator('#shelf-filters')).to_be_hidden()
             preview_page.close()
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             for name, data, message in [('empty.pdf', b'', 'This file is empty.'), ('notes.txt', b'A note', 'Choose an EPUB or PDF file.')]:
                 browser_page.locator('#original').set_input_files({'name':name,'mimeType':'text/plain','buffer':data})
                 expect(browser_page.locator('#file-error')).to_contain_text(message)
@@ -1553,13 +1553,13 @@ try:
             browser_page.locator('#original').set_input_files([])
             expect(browser_page.locator('#file-name')).to_have_text('Choose an EPUB or PDF')
             expect(browser_page.locator('.file-drop')).to_have_css('border-top-style', 'dashed')
-            expect(browser_page.locator('#file-info')).to_have_text('Drop a file here · 20 MiB maximum · kept 24 hours', use_inner_text=True)
+            expect(browser_page.locator('#file-info')).to_have_text('Drop a file here · Up to 20 MB · kept 24 hours', use_inner_text=True)
             touch_page = context.new_page()
             touch_page.set_viewport_size({'width':390,'height':844})
             touch_session = context.new_cdp_session(touch_page)
             touch_session.send('Emulation.setTouchEmulationEnabled', {'enabled': True})
             touch_page.goto(ORIGIN + '/app#upload-panel')
-            expect(touch_page.locator('#file-info')).to_have_text('20 MiB maximum · kept 24 hours', use_inner_text=True)
+            expect(touch_page.locator('#file-info')).to_have_text('Up to 20 MB · kept 24 hours', use_inner_text=True)
             touch_session.detach()
             touch_page.close()
             expect(browser_page.locator('#file-info .drop-hint')).to_be_visible()
@@ -1631,7 +1631,7 @@ try:
                 input.dispatchEvent(new Event('change', {bubbles:true}));
             }''')
             expect(picker).to_have_attribute('aria-invalid', 'true')
-            expect(limits_page.locator('#file-error')).to_contain_text('1 byte over the 20 MiB limit. Choose a smaller file.')
+            expect(limits_page.locator('#file-error')).to_contain_text('1 byte over the 20 MB limit. Choose a smaller file.')
             with context.expect_page() as limits_tab:
                 limits_page.get_by_role('link', name='View file limits (opens in a new tab)').click()
             policy = limits_tab.value
@@ -1675,7 +1675,7 @@ try:
             browser_page.locator('#original').set_input_files(str(large_file))
             expect(browser_page.locator('#file-error')).to_be_hidden()
             expect(browser_page.locator('#file-note')).to_be_visible()
-            expect(browser_page.locator('#original')).to_have_accessible_description(re.compile(r'Too large to email \(limit about [0-9.]+ MiB\)'))
+            expect(browser_page.locator('#original')).to_have_accessible_description(re.compile(r'Too large to email \(limit about [0-9.]+ MB\)'))
             expect(browser_page.locator('#file-note')).to_contain_text('To send it, use Amazon’s Send to Kindle')
             expect(browser_page.locator('#file-note a')).to_have_attribute('href', 'https://www.amazon.com/sendtokindle')
             with context.expect_page() as amazon_tab:
@@ -1725,7 +1725,7 @@ try:
             expect(menu_button).to_be_focused()
             shelf_notice = browser_page.locator('#files-panel > .action-feedback')
             expect(shelf_notice).to_have_text(f'Deleted {large_file.name}.')
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             expect(shelf_notice).to_have_count(0)
             browser_page.locator('#original').set_input_files(str(ARTIFACTS / 'palim-sample.epub'))
             expect(browser_page.locator('#file-note')).to_be_hidden()
@@ -1763,7 +1763,7 @@ try:
             recovery_page.close()
             assert browser_page.locator('#original').evaluate('el => el.files[0]?.name') == lost_reply_name
             large_file.unlink()
-            quota_rows = [(secrets.token_hex(16), owner, 'upload', int(time.time())) for _ in range(6)]
+            quota_rows = [(secrets.token_hex(16), owner, 'upload', int(time.time())) for _ in range(20)]
             database.executemany('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)', quota_rows)
             database.commit()
             browser_page.locator('#upload-form button[type=submit]').click()
@@ -1774,7 +1774,7 @@ try:
             browser_page.locator('#upload-form .action-feedback').get_by_role('link', name='Shelf').click()
             expect(browser_page.locator('#studio-title')).to_be_focused()
             expect(browser_page.locator('#studio-title')).to_have_text('Shelf')
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             assert browser_page.locator('#original').evaluate('el => el.files[0]?.name') == 'palim-sample.epub'
             expect(browser_page.locator('#upload-form .action-feedback.error')).to_contain_text('after ' + browser_page.locator('#daily-reset').get_attribute('title'))
             database.executemany('DELETE FROM operations WHERE id=?', [(row[0],) for row in quota_rows])
@@ -1797,21 +1797,23 @@ try:
             check_shelf_rows(browser_page)
             browser_page.locator('#shelf').screenshot(path=str(ARTIFACTS / 'shelf-unconfigured-mobile.png'))
             browser_page.locator('#shelf .share-trigger').first.click()
-            expect(browser_page.locator('#share-send')).to_have_text('Add Kindle address')
-            expect(browser_page.locator('#share-send')).to_have_accessible_description(re.compile('You’ll confirm the address before sending.'))
+            expect(browser_page.locator('#share-send')).to_have_text('Set up your Kindle')
+            expect(browser_page.locator('#share-send')).to_have_accessible_description(re.compile('You only set this up once.'))
             browser_page.screenshot(path=str(ARTIFACTS / 'share-dialog-mobile.png'), full_page=True)
             browser_page.locator('#share-send').click()
             expect(browser_page.locator('#studio-settings')).to_be_visible()
             expect(browser_page.locator('#amazon-steps')).to_be_visible()
-            expect(browser_page.locator('#limit-sends').locator('..')).to_have_text(re.compile(r'Sends to Kindle\s*3'))
-            expect(browser_page.locator('#setup-return')).to_contain_text('Approve your personal sender in Amazon before the first send')
-            browser_page.get_by_role('link', name='your personal sender').click()
+            expect(browser_page.locator('#limit-sends').locator('..')).to_have_text(re.compile(r'Sends to Kindle\s*20'))
+            # Setup opens on its first step, with both steps in view and no nickname to think about.
             expect(browser_page.locator('#copy-sender')).to_be_focused()
-            expect(browser_page.locator('#amazon-steps')).to_be_visible()
-            expect(browser_page).to_have_url(ORIGIN + '/app#sender-address')
+            expect(browser_page.locator('#setup-return')).to_contain_text('Set up your Kindle below, then send this file.')
+            expect(browser_page.locator('#kindle-email')).to_be_visible()
+            expect(browser_page.locator('#reader-label')).to_be_hidden()
+            browser_page.locator('#amazon-store').select_option('co.jp')
+            expect(browser_page.locator('#open-amazon')).to_have_attribute('href', 'https://www.amazon.co.jp/hz/mycd/myx')
             sender_tab = context.new_page()
             sender_tab.goto(ORIGIN + '/privacy')
-            sender_tab.get_by_role('link', name='personal sender address').click()
+            sender_tab.get_by_role('link', name='personal Palim address').click()
             expect(sender_tab).to_have_url(ORIGIN + '/app#sender-address')
             expect(sender_tab.locator('#studio-title')).to_have_text('Settings')
             expect(sender_tab.locator('#copy-sender')).to_be_focused()
@@ -1828,32 +1830,43 @@ try:
             expect(browser_page.locator('#share-dialog')).to_be_hidden()
             browser_page.keyboard.press('Enter')
             expect(browser_page.locator('#share-filename')).to_have_text(setup_filename)
-            expect(browser_page.locator('#share-send')).to_have_text('Add Kindle address')
+            expect(browser_page.locator('#share-send')).to_have_text('Set up your Kindle')
             browser_page.locator('#share-send').click()
+            browser_page.locator('#kindle-email').fill('reader@example.invalid')
+            browser_page.locator('#kindle-email').press('Enter')
+            expect(browser_page.locator('#kindle-email')).to_be_focused()
+            expect(browser_page.locator('#kindle-email')).to_have_accessible_description(re.compile('^That isn’t a Kindle address'))
+            # A bare name becomes a whole Kindle address.
+            browser_page.locator('#kindle-email').fill('first')
+            browser_page.locator('#kindle-email').press('Enter')
+            expect(browser_page.locator('#share-dialog')).to_be_visible()
+            expect(browser_page.locator('#share-content .action-feedback')).to_contain_text('Check you’ve approved Palim on Amazon before the first send')
+            expect(browser_page.locator('#share-filename')).to_be_focused()
+            with context.expect_page() as approval_tab:
+                browser_page.locator('#share-content').get_by_role('link', name='approved Palim on Amazon (opens in a new tab)').press('Enter')
+            expect(approval_tab.value.locator('#copy-sender')).to_be_focused()
+            expect(approval_tab.value.locator('#amazon-steps')).to_be_visible()
+            # With a Kindle saved the steps start closed; the link still lands on the address to copy.
+            approval_tab.value.reload(wait_until='networkidle')
+            expect(approval_tab.value.locator('#copy-sender')).to_be_focused()
+            approval_tab.value.close()
+            expect(browser_page.locator('#share-dialog')).to_be_visible()
+            browser_page.locator('#share-dialog .close-dialog').click()
+            # Saving the same address again gives it a nickname.
+            open_settings(browser_page)
             browser_page.locator('#reader-label').fill('قارئ السفر')
             expect(browser_page.locator('#reader-label')).to_have_css('direction', 'rtl')
             browser_page.locator('#kindle-email').fill('first@kindle.com')
-            browser_page.locator('#kindle-email').press('Enter')
-            expect(browser_page.locator('#reader-label')).to_be_focused()
-            browser_page.locator('#reader-label').press('Enter')
-            expect(browser_page.locator('#share-dialog')).to_be_visible()
-            expect(browser_page.locator('#share-content .action-feedback')).to_contain_text('Approve your personal sender in Amazon before the first send')
-            expect(browser_page.locator('#share-filename')).to_be_focused()
-            with context.expect_page() as approval_tab:
-                browser_page.locator('#share-content').get_by_role('link', name='your personal sender (opens in a new tab)').press('Enter')
-            expect(approval_tab.value.locator('#copy-sender')).to_be_focused()
-            expect(approval_tab.value.locator('#amazon-steps')).to_be_visible()
-            approval_tab.value.close()
-            expect(browser_page.locator('#share-dialog')).to_be_visible()
+            browser_page.locator('#destination-form button[type=submit]').click()
+            expect(browser_page.locator('#reader-list')).to_contain_text('قارئ السفر')
+            select_view(browser_page, 'Shelf')
+            browser_page.locator('#shelf .share-trigger').first.click()
             expect(browser_page.locator('#share-filename')).to_have_accessible_description('To قارئ السفر · first@kindle.com')
             expect(browser_page.locator('#send-target bdi').first).to_have_css('direction', 'rtl')
             expect(browser_page.locator('#send-target bdi').last).to_have_css('direction', 'ltr')
             filename_box = browser_page.locator('#share-filename').bounding_box()
             address_box = browser_page.locator('#send-target').bounding_box()
             send_box = browser_page.locator('#share-send').bounding_box()
-            notice_box = browser_page.locator('#share-content .action-feedback').bounding_box()
-            assert address_box['y'] + address_box['height'] <= notice_box['y']
-            assert notice_box['y'] + notice_box['height'] <= send_box['y']
             identity_gap = address_box['y'] - (filename_box['y'] + filename_box['height'])
             action_gap = send_box['y'] - (address_box['y'] + address_box['height'])
             assert 0 <= identity_gap < action_gap
@@ -1869,7 +1882,7 @@ try:
             remove_reader.click()
             expect(browser_page.locator('#destination-status')).to_have_text('None saved')
             expect(browser_page.locator('#kindle-email')).to_be_focused()
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             recovery_tab = context.new_page()
             recovery_tab.goto(ORIGIN + '/app#files-panel')
             first_send = recovery_tab.locator('#shelf .share-trigger').first
@@ -1939,7 +1952,7 @@ try:
             browser_page.get_by_role('link', name='Upload the original file again').press('Enter')
             expect(browser_page.locator('#original')).to_be_focused()
             browser_page.locator('#original').set_input_files(str(ARTIFACTS / 'palim-sample.epub'))
-            expect(browser_page.get_by_role('button', name='Upload to Shelf')).to_be_enabled()
+            expect(browser_page.get_by_role('button', name='Upload', exact=True)).to_be_enabled()
             expect(browser_page.locator('#back-uploaded')).to_be_hidden()
             browser_page.locator('.reader-tabs a[href="#files-panel"]').click()
             check_shelf_rows(browser_page)
@@ -1986,7 +1999,9 @@ try:
             expect(browser_page.get_by_role('dialog', name='File details')).to_have_accessible_description('palim-sample.epub (Copy 2 of 2)')
             browser_page.keyboard.press('Escape')
             browser_page.locator('#shelf .share-trigger').first.click()
-            expect(browser_page.locator('#send-reader')).to_have_value(reader_ids[0])
+            # The Kindle just made the default is the one the next send offers.
+            expect(browser_page.locator('#send-reader')).to_have_value(reader_ids[1])
+            browser_page.locator('#send-reader').select_option(reader_ids[0])
             expect(browser_page.locator('#share-filename')).to_have_text('palim-sample.epub (Copy 1 of 2)')
             expect(browser_page.locator('#share-filename bdi')).to_have_text('.epub (Copy 1 of 2)')
             expect(browser_page.locator('#send-reader option').filter(has_text='Travel Kindle')).to_have_text('Travel Kindle (default)')
@@ -2005,7 +2020,25 @@ try:
             browser_page.locator('#receipt-panel').wait_for(state='visible')
             expect(browser_page.locator('#receipt .receipt-destination strong')).to_have_text('palim-sample.epub (Copy 1 of 2)')
             expect(browser_page.locator('#receipt')).to_contain_text('bedside@kindle.com')
-            expect(browser_page.locator('#receipt')).to_contain_text('Check your Kindle library to confirm the file arrived.')
+            expect(browser_page.locator('#receipt')).to_contain_text('Amazon can take a while to add it to your library.')
+            # Uploading a file that was already sent says so, and offers another copy.
+            again = context.new_page()
+            again.goto(ORIGIN + '/app#upload-panel', wait_until='networkidle')
+            again.locator('#original').set_input_files(str(ARTIFACTS / 'palim-sample.epub'))
+            again.locator('#upload-form button[type=submit]').click()
+            again.locator('#uploaded .share-trigger').click()
+            again.locator('#send-reader').select_option(reader_ids[0])
+            mail_before = database.execute('SELECT count(*) FROM proof_mail').fetchone()[0]
+            again.locator('#share-send').click()
+            expect(again.locator('#receipt .receipt-state')).to_have_text('Already sent')
+            expect(again.locator('#uploaded .artifact-status')).to_have_text('Sent')
+            expect(again.locator('#send-again')).to_be_visible()
+            assert database.execute('SELECT count(*) FROM proof_mail').fetchone()[0] == mail_before
+            select_view(again, 'Shelf')
+            again.once('dialog', lambda dialog: dialog.accept())
+            again.locator('#shelf .delete-trigger').first.click()
+            expect(again.locator('#shelf .shelf-item').filter(has_text='Copy 3 of 3')).to_have_count(0)
+            again.close()
             captured = json.loads(database.execute('SELECT payload FROM proof_mail ORDER BY rowid DESC LIMIT 1').fetchone()[0])
             assert captured['to'] == 'bedside@kindle.com'
             assert bytes(captured['attachments'][0]['content']) == (ARTIFACTS / 'palim-sample.epub').read_bytes()
@@ -2031,7 +2064,7 @@ try:
             expect(browser_page.locator('#confirm-form')).to_have_count(0)
             browser_page.screenshot(path=str(ARTIFACTS / 'saved-address-added-mobile.png'), full_page=True)
             open_settings(browser_page)
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             browser_page.locator('h1').click()
             browser_page.screenshot(path=str(ARTIFACTS / 'workspace-mobile.png'), full_page=True)
             open_settings(browser_page)
@@ -2051,7 +2084,7 @@ try:
             assert scroll_metrics['documentHeight'] <= scroll_metrics['viewportHeight'] + 1
             browser_page.locator('.workspace').evaluate('(e)=>{e.scrollTop=e.scrollHeight}')
             browser_page.screenshot(path=str(ARTIFACTS / 'workspace-scrolled-mobile.png'), full_page=True)
-            select_view(browser_page, 'Forward')
+            select_view(browser_page, 'Send a file')
             assert browser_page.locator('.workspace').evaluate('(e)=>e.scrollTop') == 0
             expect(browser_page.locator('#studio-title')).to_be_focused()
             assert browser_page.title() == browser_page.locator('#studio-title').inner_text() + ' · Palim'

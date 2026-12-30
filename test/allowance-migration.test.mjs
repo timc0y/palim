@@ -33,3 +33,26 @@ test('allowance ceiling migration preserves account values and dependent records
   assert.throws(() => db.exec("UPDATE users SET daily_send_limit=21 WHERE id='owner'"), /CHECK/);
   db.close();
 });
+
+test('higher allowances lift standard accounts and keep hand-set ones', () => {
+  const db = new DatabaseSync(':memory:');
+  const directory = new URL('../migrations/', import.meta.url);
+  const files = readdirSync(directory)
+    .filter((n) => n.endsWith('.sql'))
+    .sort();
+  const apply = (name) => db.exec(readFileSync(new URL(name, directory), 'utf8'));
+  files.filter((n) => n < '0012').forEach(apply);
+  db.exec(`INSERT INTO users(id,name,created_at) VALUES('standard','S',1);
+    INSERT INTO users(id,name,created_at,daily_send_limit,daily_render_limit)
+      VALUES('raised','R',1,20,20),('lowered','L',1,1,1);`);
+  files.filter((n) => n >= '0012').forEach(apply);
+  db.exec("INSERT INTO users(id,name,created_at) VALUES('new','N',1)");
+  const rows = db.prepare('SELECT id, daily_send_limit s, daily_render_limit r FROM users').all();
+  assert.deepEqual(Object.fromEntries(rows.map(({ id, s, r }) => [id, [s, r]])), {
+    standard: [20, 20],
+    raised: [20, 20],
+    lowered: [1, 1],
+    new: [20, 20],
+  });
+  db.close();
+});
