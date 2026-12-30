@@ -667,3 +667,58 @@ test('an upload link refuses changes, late use, foreign files, full days and mis
     await reader.close();
   }
 });
+
+test('errors tell an agent what to do next, before and after a tool runs', async () => {
+  const f = await fixture();
+  const c = await connect(f);
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await c.client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true);
+    return result;
+  };
+  const chapters = [{ title: 'One', markdown: 'Words.' }];
+  try {
+    const long = 'x'.repeat(49_000);
+    for (const manuscript of [
+      { title: 'Many', chapters: Array(25).fill(chapters[0]) },
+      { title: 'Long', chapters: Array(5).fill({ title: 'Long', markdown: long }) },
+      {
+        title: 'Pictures',
+        chapters,
+        figures: Array.from({ length: 13 }, (_, i) => ({
+          kind: 'image',
+          id: `f${i}`,
+          assetId: crypto.randomUUID(),
+          alt: 'A picture',
+          caption: 'A picture',
+        })),
+      },
+    ])
+      assert.match(
+        JSON.stringify(await call('create_book', manuscript)),
+        /A book holds up to .*upload a finished EPUB instead/,
+      );
+    assert.match(
+      JSON.stringify(
+        await call('send_document', { file: { download_url: '/Users/me/a.epub', file_id: 'a' } }),
+      ),
+      /call create_upload_link/,
+    );
+    const local = output(
+      await call('send_document', {
+        file: { download_url: 'file:///Users/me/a.epub', file_id: 'a' },
+      }),
+    );
+    assert.equal(local.code, 'FILE_URL_UNSAFE');
+    assert.match(String(local.nextStep), /call create_upload_link/);
+    const gone = output(await call('send_document', { artifactId: crypto.randomUUID() }));
+    assert.match(String(gone.nextStep), /list_artifacts/);
+    const book = await f.palim.create('alice', simpleBook);
+    f.sql.prepare('DELETE FROM reader_destinations WHERE owner=?').run('alice');
+    const homeless = output(await call('send_document', { artifactId: book.artifactId }));
+    assert.match(String(homeless.nextStep), /https:\/\/palim\.example\/app#studio-settings/);
+    assert.equal(f.sent.length, 0);
+  } finally {
+    await c.close();
+  }
+});

@@ -580,6 +580,15 @@ function updateSendTargets() {
     );
   }
 }
+const arrivalHelp = () => $('arrival-help').content.cloneNode(true);
+$('shelf-arrival').append(arrivalHelp());
+// Shelf keeps files for a day, so the date appears only for yesterday's sends or an older receipt.
+function sentTime(value) {
+  const date = new Date(value);
+  const day =
+    date.toDateString() === new Date().toDateString() ? {} : { day: 'numeric', month: 'short' };
+  return date.toLocaleString('en-GB', { ...day, hour: '2-digit', minute: '2-digit' });
+}
 function artifactFeedback(artifactId, message, state = 'draft') {
   for (const result of document.querySelectorAll('.result[data-artifact-id]'))
     if (result.dataset.artifactId === artifactId) {
@@ -616,26 +625,18 @@ function showReceipt(receipt, view, displayName) {
     receipt.state === 'rejected' ? 'Try sending again' : 'Send another copy';
   state.textContent =
     {
-      submitted: repeated ? 'Already sent' : 'Email sent',
+      submitted: repeated ? 'Already sent' : `Sent at ${sentTime(receipt.createdAt)}`,
       submitting: 'Sending…',
       rejected: 'Email not accepted',
       unknown: 'Status unknown',
     }[receipt.state] || receipt.state;
   const message = document.createElement('p');
   const notice = document.createElement('p');
-  if (repeated) {
-    const first = new Date(receipt.createdAt).toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    notice.textContent = `No new email was sent. This is the receipt from ${first}.`;
-  }
+  if (repeated)
+    notice.textContent = `No new email was sent. This one went at ${sentTime(receipt.createdAt)}.`;
   message.textContent =
     {
-      submitted:
-        'Amazon can take a while to add it to your library. If it doesn’t arrive, check you’ve approved Palim on Amazon.',
+      submitted: 'It can arrive within minutes, or Amazon can take a few hours.',
       submitting: 'You can check the status without sending another copy.',
       unknown: 'The file may still arrive. Check your Kindle library before sending another copy.',
     }[receipt.state] || receipt.message;
@@ -666,6 +667,7 @@ function showReceipt(receipt, view, displayName) {
   recipient.className = 'receipt-destination';
   recipient.append(filename, address);
   box.append(state, ...(repeated ? [notice] : []), message, recipient);
+  if (receipt.state === 'submitted') box.append(arrivalHelp());
   artifactFeedback(receipt.artifactId, SEND_STATES[receipt.state] || receipt.state, receipt.state);
   state.tabIndex = -1;
 }
@@ -994,6 +996,7 @@ function showShelf(files) {
   $('empty-shelf-help').hidden = !!artifacts.length;
   $('empty-shelf-actions').hidden = !!artifacts.length;
   shelf.hidden = !artifacts.length;
+  $('shelf-arrival').hidden = !counts.has('submitted');
   shelf.replaceChildren();
   for (const [index, a] of artifacts.entries()) {
     const copiesOfFile = copies.get(a.filename);
@@ -1018,7 +1021,10 @@ function showShelf(files) {
     const sent = document.createElement('span');
     sent.className = 'artifact-status';
     sent.dataset.state = a.sendState && a.sendState !== 'none' ? a.sendState : 'draft';
-    sent.textContent = SEND_STATES[a.sendState] || SEND_STATES.none;
+    sent.textContent =
+      a.sendState === 'submitted'
+        ? `Sent at ${sentTime(a.sentAt)}`
+        : SEND_STATES[a.sendState] || SEND_STATES.none;
     info.append(sent, expiryTime(a.expiresAt));
     if (copyLabel) {
       const copy = document.createElement('span');
@@ -2090,6 +2096,26 @@ $('mcp-url').replaceChildren(location.origin, document.createElement('wbr'), '/m
 enableCopy($('copy-sender'), $('sender-address'), $('copy-sender-status'));
 enableCopy($('copy-mcp'), $('mcp-url'), $('copy-mcp-status'));
 enableCopy($('copy-token'), $('token-secret'), $('token-status'));
+for (const idea of [
+  'Turn this chat into a short illustrated book and send it to my Kindle.',
+  'Send this PDF to my Kindle.',
+  'Explain this paper in plain English, as a book I can read tonight.',
+  'Make a pocket guide for my trip to Lisbon and send it to my Kindle.',
+  'Every weekday at 7am, make me a short morning paper and send it to my Kindle.',
+]) {
+  const item = document.createElement('li');
+  const words = document.createElement('span');
+  words.textContent = idea;
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'plain-button';
+  copy.textContent = 'Copy';
+  copy.setAttribute('aria-live', 'polite');
+  copy.setAttribute('aria-label', `Copy “${idea}”`);
+  item.append(words, copy);
+  $('agent-ideas').querySelector('ul').append(item);
+  enableCopy(copy, words, $('idea-status'));
+}
 $('send-reader').addEventListener('change', (event) => {
   selectedReaderId = event.target.value;
   const notice = $('share-content').querySelector('.action-feedback');

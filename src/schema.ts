@@ -39,16 +39,19 @@ export const LIMITS = Object.freeze({
   uploadLinkSeconds: 600,
   operationsRetention: 2 * 86400,
 });
-const text = (max: number) =>
+const text = (max: number, tooLong?: string) =>
   z
     .string()
-    .max(max)
+    .max(max, tooLong)
     .refine(
       (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(s) && s.isWellFormed(),
       'Invalid XML character',
     );
-const label = (max: number) =>
-  text(max).refine((s) => s.trim().length > 0, 'Write something here; a space is not enough');
+const label = (max: number, tooLong?: string) =>
+  text(max, tooLong).refine(
+    (s) => s.trim().length > 0,
+    'Write something here; a space is not enough',
+  );
 const id = z.string().regex(/^[a-z][a-z0-9-]{0,47}$/);
 const source = z
   .object({
@@ -453,6 +456,8 @@ function textLength(value: unknown): number {
   return Object.values(value).reduce<number>((total, part) => total + textLength(part), 0);
 }
 
+// Shown to people in Studio and to agents, so it names no tool.
+const WHOLE_FILE = 'Split it, or upload a finished EPUB instead.';
 export const BookSchema = z
   .object({
     title: label(160),
@@ -486,7 +491,10 @@ export const BookSchema = z
         z
           .object({
             title: label(160),
-            markdown: label(50_000).describe(
+            markdown: label(
+              50_000,
+              'A chapter holds up to 50,000 characters. Split it in two.',
+            ).describe(
               'The chapter in Markdown, without its title. Cite a source as [@id], a note as [^id], and place a figure alone on a line as ![description](figure:id).',
             ),
             footnotes: z
@@ -501,8 +509,11 @@ export const BookSchema = z
           .strict(),
       )
       .min(1)
-      .max(24),
-    figures: z.array(FigureSchema).max(12).default([]),
+      .max(24, `A book holds up to 24 chapters. ${WHOLE_FILE}`),
+    figures: z
+      .array(FigureSchema)
+      .max(12, `A book holds up to 12 figures. ${WHOLE_FILE}`)
+      .default([]),
     sources: z.array(source).max(80).default([]),
   })
   .strict()
@@ -510,7 +521,7 @@ export const BookSchema = z
     if (textLength([v.chapters, v.figures, v.sources]) > LIMITS.manuscript)
       ctx.addIssue({
         code: 'custom',
-        message: 'Manuscript exceeds 240,000 characters; split the book.',
+        message: `A book holds up to 240,000 characters. ${WHOLE_FILE}`,
       });
     if (new Set(v.figures.map((f) => f.id)).size !== v.figures.length)
       ctx.addIssue({ code: 'custom', message: 'Figure IDs must be unique.' });

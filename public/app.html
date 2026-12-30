@@ -325,6 +325,23 @@
                 <a class="button secondary" data-studio-view href="#create-panel">Create a book</a>
                 <a class="button secondary" data-studio-view href="#upload-panel">Send a file</a>
               </nav>
+              <div id="shelf-arrival" hidden></div>
+              <template id="arrival-help">
+                <details class="arrival-help">
+                  <summary>Not on your Kindle yet?</summary>
+                  <p>If it’s been a few hours:</p>
+                  <ul>
+                    <li>
+                      <a href="#sender-address">Check you’ve approved Palim on Amazon</a>. Amazon
+                      only accepts books from senders you approve.
+                    </li>
+                    <li>
+                      <a href="#studio-settings">Check your Kindle address</a> matches the one on
+                      Amazon.
+                    </li>
+                  </ul>
+                </details>
+              </template>
             </section>
           </div>
           <section class="settings" id="studio-settings" hidden>
@@ -461,10 +478,7 @@
               </section>
               <section class="panel connect-panel" id="connect-agent">
                 <h2 id="agent-heading" tabindex="-1">Agent</h2>
-                <p class="field-help">
-                  Add this address to ChatGPT, Claude or Codex. Then ask it to send a book to your
-                  Kindle.
-                </p>
+                <p class="field-help">Add this address to ChatGPT, Claude or Codex.</p>
                 <div id="agent-setup">
                   <code id="mcp-url"></code
                   ><button
@@ -494,6 +508,11 @@
                       ></a
                     >
                   </p>
+                </div>
+                <div id="agent-ideas">
+                  <h3>Things to ask</h3>
+                  <ul></ul>
+                  <p class="action-feedback" id="idea-status" role="status" tabindex="-1"></p>
                 </div>
                 <details id="personal-token" class="token-disclosure" hidden>
                   <summary aria-labelledby="token-heading" aria-describedby="token-badge">

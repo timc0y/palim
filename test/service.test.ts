@@ -82,6 +82,8 @@ test('the account lists each file with the state of its latest send', async () =
     (await f.palim.account('alice')).artifacts.map((a) => [a.artifactId, a.sendState]),
   );
   assert.equal(states.get(sent.artifactId), 'submitted');
+  const times = (await f.palim.account('alice')).artifacts.map((a) => a.sentAt);
+  assert.deepEqual(times.sort(), [new Date(NOW * 1000).toISOString(), null].sort());
   assert.equal(states.get(kept.artifactId), 'none');
   assert.deepEqual((await f.palim.account('bob')).artifacts, []);
 });

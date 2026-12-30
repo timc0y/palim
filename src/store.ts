@@ -172,17 +172,25 @@ export class Store {
     return state === 'submitting' && updatedAt < this.now() - 120 ? 'unknown' : state;
   }
   // The latest send of each file by its content, so a second upload shows the first one’s send.
-  async sendStates(owner: string): Promise<Map<string, Delivery['state']>> {
+  async lastSends(owner: string) {
     const rows = (
       await this.db
         .prepare(
-          `SELECT sha256, state, updated_at, MAX(created_at) FROM deliveries
+          `SELECT sha256, state, updated_at, MAX(created_at) AS sent_at FROM deliveries
            WHERE owner=? AND purpose='document' GROUP BY sha256`,
         )
         .bind(owner)
-        .all<{ sha256: string; state: Delivery['state']; updated_at: number }>()
+        .all<{ sha256: string; state: Delivery['state']; updated_at: number; sent_at: number }>()
     ).results;
-    return new Map(rows.map((row) => [row.sha256, this.settledState(row.state, row.updated_at)]));
+    return new Map(
+      rows.map((row) => [
+        row.sha256,
+        {
+          sendState: this.settledState(row.state, row.updated_at),
+          sentAt: new Date(row.sent_at * 1000).toISOString(),
+        },
+      ]),
+    );
   }
   // The end of a chain of deliberate copies, so a further copy never lands on an older one.
   async latestCopy(owner: string, id: string): Promise<string> {

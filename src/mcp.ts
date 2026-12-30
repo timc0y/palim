@@ -13,7 +13,10 @@ import { base64 } from './bytes.js';
 
 const HostFileSchema = z
   .object({
-    download_url: z.url().max(8192).describe('The client-provided public HTTPS download URL.'),
+    download_url: z
+      .url('Give a public HTTPS address. For a file on this computer, call create_upload_link.')
+      .max(8192)
+      .describe('The client-provided public HTTPS download URL.'),
     file_id: z
       .string()
       .min(1)
@@ -44,6 +47,25 @@ const ToolSendSchema = z
     (v) => !!v.artifactId !== !!v.file,
     'Supply either an existing Palim artifact or one host-provided file.',
   );
+/** What an agent can do about an error, beside the message a person would read. */
+function nextStep(code: string, origin: string): string | undefined {
+  const upload =
+    'If the file is on a computer where you can run commands, call create_upload_link.';
+  const settings = `Ask the user to choose or add a Kindle at ${origin}/app#studio-settings, then try again.`;
+  const wait = 'Tell the user. Trying again today will not help.';
+  return {
+    DESTINATION_REQUIRED: settings,
+    READER_NOT_FOUND: `Call list_destinations for the saved ones. ${settings}`,
+    ARTIFACT_NOT_FOUND: 'Call list_artifacts. If the file has expired, upload or make it again.',
+    MISSING_ASSET: 'Import the image again and use its new artifactId.',
+    FILE_URL_UNSAFE: upload,
+    FILE_UNAVAILABLE: upload,
+    EMAIL_TOO_LARGE: 'Call get_artifact and give the user its downloadUrl.',
+    BOOK_TOO_LARGE: 'Use fewer or smaller images, or make two books.',
+    DAILY_LIMIT: wait,
+    SEND_LIMIT: wait,
+  }[code];
+}
 // Enough to look over a normal book without flooding the conversation.
 const PICTURES = 7;
 const readOnly = {
@@ -92,7 +114,14 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
       return {
         isError: true,
         content: [
-          { type: 'text' as const, text: JSON.stringify({ code: p.code, message: p.message }) },
+          {
+            type: 'text' as const,
+            text: JSON.stringify({
+              code: p.code,
+              message: p.message,
+              nextStep: nextStep(p.code, env.ORIGIN),
+            }),
+          },
         ],
       };
     }
@@ -165,7 +194,7 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
     {
       title: 'Create an illustrated EPUB',
       description:
-        'Create a private illustrated EPUB from the supplied manuscript, with optional minimal monochrome figures (plot, graph, trace, anatomy, equation, table, mermaid, bars, image) and native EPUB3 footnotes. Example: {"title":"A short guide","language":"en","chapters":[{"title":"Start","markdown":"A clear first page."}]}. Returns artifact ID, private links, expiry, warnings and notes on the writing. Uses one of the day’s book creations, so read get_guide and call check_book first. Never sends mail.',
+        'Create a private illustrated EPUB from the supplied manuscript, with optional minimal monochrome figures (plot, graph, trace, anatomy, equation, table, mermaid, bars, image) and native EPUB3 footnotes. Example: {"title":"A short guide","language":"en","chapters":[{"title":"Start","markdown":"A clear first page."}]}. Returns artifact ID, private links, expiry, warnings and notes on the writing. Uses one of the day’s book creations, so read get_guide and call check_book first. For existing articles or documents in full, put them in one EPUB and use create_upload_link instead. Never sends mail.',
       inputSchema: BookSchema.describe(
         'The complete manuscript and optional metadata/figures used to render a new EPUB. The supplied manuscript is authored by the agent; Palim does not infer or add content.',
       ),
@@ -232,7 +261,7 @@ export function makeMcp(env: Env, owner: string, scopes: string[], clock?: () =>
     {
       title: 'Send a book unchanged',
       description:
-        'Send an owned EPUB/PDF artifact or host file unchanged to a selected saved Kindle address, only when requested. Read get_guide for file transfer and setup. Repeated intent returns its first receipt with alreadyRequested: true and sends nothing; resendOf requires an explicit additional copy. Acceptance is not Kindle import.',
+        'Send an owned EPUB/PDF artifact or host file unchanged to a selected saved Kindle address, only when requested. For a file on this computer, call create_upload_link first and send its artifactId. Repeated intent returns its first receipt with alreadyRequested: true and sends nothing; resendOf requires an explicit additional copy. Acceptance is not Kindle import.',
       inputSchema: ToolSendSchema,
       _meta: {
         'openai/fileParams': ['file'],

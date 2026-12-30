@@ -77,7 +77,7 @@ export function publicReceipt(row: Delivery) {
     kindleReceipt: 'unverified',
     message:
       row.state === 'submitted'
-        ? 'Cloudflare accepted this email submission. Amazon import and device receipt are not confirmed.'
+        ? 'Cloudflare accepted this email submission. Amazon import and device receipt are not confirmed. It can arrive within minutes or take a few hours. If it doesn’t, the user should check that this sender is approved on Amazon.'
         : row.state === 'rejected'
           ? 'The provider rejected the request. It was not automatically retried.'
           : row.state === 'unknown'
@@ -199,7 +199,7 @@ export class Palim {
   }
   async account(owner: string) {
     const user = await this.store.user(owner);
-    const sendStates = await this.store.sendStates(owner);
+    const sends = await this.store.lastSends(owner);
     const readers = await this.store.destinations(owner);
     const defaultReader = readers.find((d) => d.id === user.default_destination_id);
     return {
@@ -227,7 +227,7 @@ export class Palim {
       artifacts: await Promise.all(
         (await this.artifacts(owner)).map(async (a) => ({
           ...(await this.artifactResult(a)),
-          sendState: sendStates.get(a.sha256) ?? ('none' as const),
+          ...(sends.get(a.sha256) ?? { sendState: 'none' as const, sentAt: null }),
         })),
       ),
     };

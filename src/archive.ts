@@ -154,13 +154,21 @@ async function readEntry(zip: JSZip, name: string, max = LIMITS.xml): Promise<st
 }
 export async function inspectDocument(bytes: Uint8Array): Promise<DocumentInfo> {
   // The 20 MiB length invariant is owned by saveUpload; this floor is format inspection only.
-  invariant(bytes.length > 8, 'FILE_SIZE', 'This isn’t an EPUB or PDF.');
+  invariant(
+    bytes.length > 8,
+    'FILE_SIZE',
+    'This isn’t an EPUB or PDF. Save it as one of those first.',
+  );
   const hash = await sha256(bytes);
   const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
   // PDF readers accept a header anywhere in the first kilobyte.
   if (!start.startsWith('PK') && start.includes('%PDF-'))
     return { type: 'application/pdf', sha256: hash, bytes: bytes.length };
-  invariant(start.startsWith('PK'), 'INVALID_EPUB', 'This isn’t an EPUB or PDF.');
+  invariant(
+    start.startsWith('PK'),
+    'INVALID_EPUB',
+    'This isn’t an EPUB or PDF. Save it as one of those first.',
+  );
   inspectZip(bytes);
   const zip = await JSZip.loadAsync(bytes, { createFolders: false });
   invariant(
