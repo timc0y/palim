@@ -20,10 +20,10 @@ export async function statusResponse(env: Env) {
   ]);
   const login = loginMode(mail, env.PAUSE_REGISTRATION === 'true');
   const full =
-    mail.daily >= LIMITS.globalDaily ||
-    mail.monthly >= LIMITS.globalMonthly ||
-    mail.daily - mail.codesDay >= LIMITS.globalDaily - LIMITS.loginDaily ||
-    mail.monthly - mail.codesMonth >= LIMITS.globalMonthly - LIMITS.loginMonthly;
+    mail.daily >= LIMITS.openDaily ||
+    mail.monthly >= LIMITS.openMonthly ||
+    mail.daily - mail.codesDay >= LIMITS.documentDaily ||
+    mail.monthly - mail.codesMonth >= LIMITS.documentMonthly;
   const result = json({
     checked: new Date().toISOString(),
     registration: login === 'open' ? 'Open' : 'Paused',
@@ -54,8 +54,10 @@ export async function reportCapacity(env: Env) {
   const pressure = Math.max(
     mail.codesDay / LIMITS.loginDaily,
     mail.codesMonth / LIMITS.loginMonthly,
-    (mail.daily - mail.codesDay) / (LIMITS.globalDaily - LIMITS.loginDaily),
-    (mail.monthly - mail.codesMonth) / (LIMITS.globalMonthly - LIMITS.loginMonthly),
+    (mail.daily - mail.codesDay) / LIMITS.documentDaily,
+    (mail.monthly - mail.codesMonth) / LIMITS.documentMonthly,
+    mail.daily / LIMITS.openDaily,
+    mail.monthly / LIMITS.openMonthly,
     counts.creationsToday! / LIMITS.globalRenderDaily,
     counts.uploadsToday! / LIMITS.globalUploadDaily,
   );

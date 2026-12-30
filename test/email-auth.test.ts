@@ -220,6 +220,44 @@ test('shared ledger protects the last returning login slot from new users and do
   assert.equal((await authRoute(send(), f.env))?.status, 429);
 });
 
+test('documents use the mail sign-ins leave, and stop before the returning reserve', async () => {
+  for (const [documents, logins, allowed] of [
+    [LIMITS.documentDaily - 1, 0, true],
+    [LIMITS.documentDaily, 0, false],
+    [LIMITS.openDaily - LIMITS.publicLoginDaily - 1, LIMITS.publicLoginDaily, true],
+    [LIMITS.openDaily - LIMITS.publicLoginDaily, LIMITS.publicLoginDaily, false],
+  ] as const) {
+    const f = await fixture();
+    const a = await f.palim.create('alice', simpleBook);
+    const fill = f.sql.prepare(
+      "INSERT INTO mail_attempts(id,purpose,recipient_hash,created_at) VALUES(?,?,'hash',?)",
+    );
+    for (let i = 0; i < documents + logins; i++)
+      fill.run('used-' + i, i < documents ? 'document' : 'login', NOW);
+    const sent = f.palim.send('alice', a.artifactId);
+    if (allowed) await sent;
+    else await assert.rejects(sent);
+    assert.equal(f.sent.length, Number(allowed));
+  }
+});
+test('new sign-ins stop before the mail kept for people signing back in', async () => {
+  const f = await fixture();
+  f.sql
+    .prepare(
+      "INSERT INTO auth_users(id,name,email,emailVerified,createdAt,updatedAt) VALUES('returning','User','return@example.invalid',1,?,?)",
+    )
+    .run(NOW * 1000, NOW * 1000);
+  const fill = f.sql.prepare(
+    "INSERT INTO mail_attempts(id,purpose,recipient_hash,created_at) VALUES(?,?,'hash',?)",
+  );
+  for (let i = 0; i < LIMITS.openDaily; i++)
+    fill.run('used-' + i, i < LIMITS.documentDaily ? 'document' : 'login', NOW);
+  const fresh = await f.store.claimLogin('new-hash', 'new@example.invalid', 'network', false);
+  assert.deepEqual(fresh, { id: null, mode: 'returning' });
+  const known = await f.store.claimLogin('old-hash', 'return@example.invalid', 'network', false);
+  assert.ok(known.id);
+});
+
 test('browser explicit recipient and MCP default share one original receipt even when concurrent', async () => {
   for (const explicitFirst of [true, false]) {
     const f = await fixture();

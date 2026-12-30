@@ -34,6 +34,8 @@ export function loginMode(usage: MailUsage, paused: boolean) {
     return 'full';
   if (
     paused ||
+    usage.daily >= LIMITS.openDaily ||
+    usage.monthly >= LIMITS.openMonthly ||
     usage.codesDay >= LIMITS.publicLoginDaily ||
     usage.codesMonth >= LIMITS.publicLoginMonthly
   )
@@ -265,13 +267,13 @@ export class Store {
           r.owner,
           floor,
           floor,
-          LIMITS.globalDaily,
+          LIMITS.openDaily,
           month,
-          LIMITS.globalMonthly,
+          LIMITS.openMonthly,
           floor,
-          LIMITS.globalDaily - LIMITS.loginDaily,
+          LIMITS.documentDaily,
           month,
-          LIMITS.globalMonthly - LIMITS.loginMonthly,
+          LIMITS.documentMonthly,
         ),
       this.db
         .prepare(
@@ -300,7 +302,7 @@ export class Store {
         .prepare(
           `INSERT INTO mail_attempts(id,purpose,owner,recipient_hash,created_at)
         SELECT ?,'login',?,?,? FROM (${MAIL_USAGE}) WHERE daily<? AND monthly<? AND codesDay<? AND codesMonth<?
-        AND ((?=0 AND codesDay<? AND codesMonth<?) OR EXISTS(SELECT 1 FROM auth_users WHERE email=?))
+        AND ((?=0 AND daily<? AND monthly<? AND codesDay<? AND codesMonth<?) OR EXISTS(SELECT 1 FROM auth_users WHERE email=?))
         AND (SELECT COUNT(*) FROM mail_attempts WHERE purpose='login' AND owner=? AND created_at>=?)<16
         AND (SELECT COUNT(*) FROM mail_attempts WHERE purpose='login' AND recipient_hash=? AND created_at>=?)<5
         AND NOT EXISTS(SELECT 1 FROM mail_attempts WHERE purpose='login' AND recipient_hash=? AND created_at>?)`,
@@ -318,6 +320,8 @@ export class Store {
           LIMITS.loginDaily,
           LIMITS.loginMonthly,
           Number(paused),
+          LIMITS.openDaily,
+          LIMITS.openMonthly,
           LIMITS.publicLoginDaily,
           LIMITS.publicLoginMonthly,
           email,

@@ -255,13 +255,14 @@ test('account creation allowance preserves attempts and other account and shared
   for (let i = 0; i < 5; i++) await f.store.admit('bob', 'render');
   await assert.rejects(f.store.admit('bob', 'render'), /daily book creation limit/);
   await f.store.upsertUser('third', 'Third');
-  // Shared render admission is still capped at 300, regardless of an account's allowance.
+  // Shared render admission keeps its own cap, regardless of an account's allowance.
   const insert = f.sql.prepare('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)');
-  for (let i = 25; i < 300; i++) insert.run(`shared-${i}`, 'bob', 'render', NOW);
+  for (let i = 25; i < LIMITS.globalRenderDaily; i++)
+    insert.run(`shared-${i}`, 'bob', 'render', NOW);
   await assert.rejects(f.store.admit('third', 'render'), /daily book creation limit/);
   assert.equal(
     f.sql.prepare("SELECT COUNT(*) n FROM operations WHERE kind='render'").get()!.n,
-    300,
+    LIMITS.globalRenderDaily,
   );
 });
 test('send quota stops a sixth distinct send even in a race', async () => {
