@@ -18,10 +18,15 @@ export function safeFilename(value: string, type: string): string {
   const stem = value
     .normalize('NFC')
     .replace(/\.(epub|pdf)$/i, '')
-    .replace(/[^\p{L}\p{M}\p{N}._ -]/gu, '_')
-    .trim()
-    .replace(/^\.+/, '');
-  return (Array.from(stem).slice(0, 100).join('').trim() || 'reading') + ext;
+    .replace(/(?<=[\p{L}\p{N}])['’](?=\p{L})/gu, '’')
+    .replace(/[^\p{L}\p{M}\p{N}._ ’(),&!+-]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\p{M}._]+/u, '');
+  const letters = Array.from(stem);
+  const short = letters.slice(0, 100).join('');
+  // Shorten at a word where there is one.
+  const cut = letters.length > 100 ? short.replace(/(?<=.{60}) [^ ]*$/u, '') : short;
+  return (cut.replace(/[\s,&(]+$/, '') || 'reading') + ext;
 }
 export function messageBudget(bytes: number): number {
   const encoded = 4 * Math.ceil(bytes / 3);

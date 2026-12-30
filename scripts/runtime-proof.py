@@ -1238,6 +1238,29 @@ try:
                 draft_feedback.get_by_role('link', name='Check your Shelf (opens in a new tab)').click()
             expect(draft_shelf.value.locator('#studio-title')).to_have_text('Shelf')
             draft_shelf.value.close()
+            # A draft survives a reload, and a pasted chat keeps its words but not its web pictures.
+            kept_tab = context.new_page()
+            kept_tab.goto(ORIGIN + '/app', wait_until='networkidle')
+            kept_tab.locator('#title').fill('A pasted chat')
+            pasted = '## First\n\nHello ![cat](https://example.com/a.png)\n\n## Second\n\nBye'
+            kept_tab.locator('#manuscript').fill(pasted)
+            kept_tab.reload(wait_until='networkidle')
+            expect(kept_tab.locator('#draft-recovery')).to_have_text('Draft restored.')
+            expect(kept_tab.locator('#title')).to_have_value('A pasted chat')
+            expect(kept_tab.locator('#manuscript')).to_have_value(pasted)
+            pasted_books = []
+            kept_tab.route('**/api/books', lambda route: pasted_books.append(route), times=1)
+            kept_tab.locator('#create-form button[type=submit]').click()
+            for _ in range(100):
+                if pasted_books:
+                    break
+                kept_tab.wait_for_timeout(50)
+            assert pasted_books[0].request.post_data_json['chapters'] == [
+                {'title':'First', 'markdown':'Hello'}, {'title':'Second', 'markdown':'Bye'},
+            ]
+            pasted_books[0].fulfill(status=400, json={'code':'FIXTURE', 'message':'Fixture.'})
+            expect(kept_tab.locator('#create-form .action-feedback')).to_have_text('Fixture.')
+            kept_tab.close()
             expect(browser_page.locator('#manuscript')).to_have_value(draft_before_limit)
             quota_rows = [(secrets.token_hex(16), owner, 'render', int(time.time())) for _ in range(20)]
             database.executemany('INSERT INTO operations(id,owner,kind,created_at) VALUES(?,?,?,?)', quota_rows)

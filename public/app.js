@@ -22,12 +22,14 @@ import {
   chapterLabel,
   headingExcerpt,
   manuscriptWarning,
+  bookChapters,
   parseChapters,
   remainingCharacters,
 } from './manuscript.js';
 import { tokenSettings } from './token.js';
 
-let pendingDraft = null;
+const DRAFT_KEY = 'palim-draft';
+let pendingDraft = keptDraft();
 let currentAccount = null,
   receiptId = null,
   selectedReaderId = '',
@@ -68,25 +70,52 @@ function feedback(area, message, error = false) {
   box.setAttribute('role', error ? 'alert' : 'status');
   return box;
 }
+/** The book being written, or null when there is nothing to lose. */
+function unfinishedDraft() {
+  if (!currentAccount || $('create-editor').hidden) return null;
+  const fields = ['title', 'manuscript', 'creator', 'language'].map($);
+  if (fields.every((field) => field.value === field.defaultValue) && !$('plain').checked)
+    return null;
+  return {
+    owner: currentAccount.id,
+    fields: fields.map((field) => [field.id, field.value]),
+    plain: $('plain').checked,
+    drawing,
+  };
+}
+function keepDraft() {
+  const draft = logoutButton.disabled ? null : (unfinishedDraft() ?? pendingDraft);
+  try {
+    if (draft) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage is off or full. The text is still in the page.
+  }
+}
+function keptDraft() {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+  } catch {
+    return null;
+  }
+}
 async function api(path, options = {}) {
   let response;
+  const offline = navigator.onLine === false;
   try {
     response = await fetch(path, { credentials: 'same-origin', ...options });
   } catch {
+    // Offline from the start means the request never left, so nothing is in doubt.
+    if (offline)
+      throw Object.assign(new Error('You’re offline. Connect to the internet and try again.'), {
+        code: 'OFFLINE',
+      });
     throw Object.assign(new Error('Connection failed. Check your network.'), {
       code: 'NETWORK_ERROR',
     });
   }
   if (response.status === 401 && currentAccount && path.startsWith('/api/')) {
-    const draftFields = ['title', 'manuscript', 'creator', 'language'].map($);
-    if (draftFields.some((field) => field.value !== field.defaultValue) || $('plain').checked) {
-      pendingDraft = {
-        owner: currentAccount.id,
-        fields: draftFields.map((field) => [field.id, field.value]),
-        plain: $('plain').checked,
-        drawing,
-      };
-    }
+    pendingDraft = unfinishedDraft() ?? pendingDraft;
     showSignedOut();
     feedback(
       $('signin'),
@@ -821,6 +850,7 @@ function showArtifact(target, artifact, cover = fileCover(artifact)) {
   if (target === 'created') title.textContent = $('title').value.trim();
   else renderFilename(title, artifact.filename);
   title.title = artifact.filename;
+  title.classList.toggle('result-name--long', title.textContent.length > 60);
   const edit = document.createElement('button');
   edit.type = 'button';
   edit.className = 'plain-button result-edit';
@@ -1903,7 +1933,7 @@ $('create-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const title = $('title').value.trim();
   const markdown = $('manuscript').value;
-  const chapters = parseChapters(markdown, title);
+  const { chapters, pictures } = bookChapters(markdown, title);
   let message = manuscriptWarning(markdown.length, chapters);
   if (!markdown.trim()) message = 'Write or paste your manuscript.';
   $('title').setCustomValidity(title ? '' : 'Enter a book title.');
@@ -1919,6 +1949,10 @@ $('create-form').addEventListener('submit', (event) => {
     if ($('plain').checked) body.plain = true;
     else if (drawing) body.drawing = drawing;
     const artifact = await post('/api/books', body);
+    if (pictures)
+      artifact.warnings.unshift(
+        `${pictures === 1 ? 'A picture' : `${pictures} pictures`} in your text couldn’t be included.`,
+      );
     const cover = await readyCover(artifact);
     await moveBook(() => showArtifact('created', artifact, cover));
     await refresh();
@@ -2301,6 +2335,11 @@ logoutForm.addEventListener('submit', (event) => {
   $('delete-account').disabled = true;
   logoutButton.textContent = 'Signing out…';
 });
+// A reload, or a phone clearing a tab it put aside, would lose the text. Keep it with this tab.
+window.addEventListener('pagehide', keepDraft);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) keepDraft();
+});
 // A browser may bring this page back from memory after signing out. Load it again instead.
 window.addEventListener('pageshow', (event) => {
   if (event.persisted && logoutButton.disabled) location.reload();
@@ -2316,6 +2355,7 @@ $('delete-account').addEventListener('click', async (event) => {
   await busy(event.currentTarget, async () => {
     await api('/api/account', { method: 'DELETE' });
     showSignedOut();
+    pendingDraft = null;
     feedback($('signin'), 'Account deleted.');
     $('login-email').focus();
   });
